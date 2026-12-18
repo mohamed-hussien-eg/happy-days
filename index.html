@@ -506,8 +506,8 @@ function authGate(show, msg) {
     el.id = 'authgate';
     el.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#F9FCFE,#EFF4F9);display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl');
     el.innerHTML = '<div style="max-width:340px;width:100%;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(45,75,110,.16);padding:22px;text-align:center;font-family:Tahoma,Arial,sans-serif">' +
-      '<div style="font-size:20px;font-weight:800;color:#26333F;margin-bottom:6px">عيلة سعيدة</div>' +
-      '<div style="font-size:13px;color:#7D8B99;line-height:1.7;margin-bottom:16px">سجّل الدخول بحساب جوجل بتاعك عشان تشوف نقط العيلة.</div>' +
+      '<div dir="ltr" style="font-size:22px;font-weight:800;color:#26333F;margin-bottom:6px;letter-spacing:.4px">Happy Days</div>' +
+      '<div style="font-size:13px;color:#7D8B99;line-height:1.7;margin-bottom:16px">سجّل الدخول بحساب جوجل: لو انت أول واحد هتعمل عيلتك، ولو معاك لينك عيلة هتدخل عليها على طول.</div>' +
       '<button id="gbtn" onclick="googleSignIn()" style="width:100%;border:1px solid #D3DFEC;background:#fff;color:#26333F;font-weight:800;font-size:15px;border-radius:14px;padding:13px 12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px">' +
       '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.7l7.8 6.1C12.3 13.8 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.1h12.5c-.3 2.1-1.7 5.2-4.8 7.3l7.6 5.9c4.5-4.1 6.8-10.2 6.8-17.2z"/><path fill="#FBBC05" d="M10.4 28.2c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.1 0 19.9 0 23.5s.9 7.4 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 47.5c6.2 0 11.4-2 15.3-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.7 2.3-6.4 0-11.7-4.3-13.6-10.1l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/></svg>' +
       'الدخول بجوجل</button>' +
@@ -1614,7 +1614,7 @@ function totalPending() {
 function notifyNewRequests(diff) {
   try {
     if (notifyPermission() !== 'granted') return;
-    var n = new Notification('عيلة سعيدة', {
+    var n = new Notification('Happy Days', {
       body: diff === 1 ? 'فيه طلب جديد مستني موافقتك' : 'فيه ' + diff + ' طلبات جديدة مستنية موافقتك',
       icon: 'icon-192.png',
       tag: 'family-requests'
@@ -1668,7 +1668,7 @@ function fireDailyReminder(force) {
   if (!force && loggedToday(session)) return false;
   try {
     if (notifyPermission() === 'granted') {
-      var n = new Notification('عيلة سعيدة', {
+      var n = new Notification('Happy Days', {
         body: dailyReminderText(),
         icon: 'icon-192.png',
         tag: 'family-daily'
