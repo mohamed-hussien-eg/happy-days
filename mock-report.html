@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Days — تقرير الشهر (نموذج)</title>
+<style>
+  :root{
+    --bg:#F4F7FB; --card:#FFFFFF; --line:#E7EDF5; --ink:#26333F; --muted:#7D8B99;
+    --blue:#2E6FA8; --pink:#D96A9A; --teal:#2F9E8F; --gold:#C9962B; --soft:#EEF4FA;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink);padding:18px 14px 90px}
+  .wrap{max-width:460px;margin:0 auto}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .ava{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+  h1{font-size:19px;margin:0}
+  .tiny{font-size:12px;color:var(--muted)}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 6px 18px rgba(45,75,110,.07);padding:14px;margin-bottom:12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}
+  .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mbtn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:13px;font-weight:700;color:var(--blue);cursor:pointer}
+  .mlabel{font-weight:800;font-size:15px}
+  .hero{background:linear-gradient(160deg,#2E6FA8,#3E86C4);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px}
+  .hero .lbl{font-size:13px;opacity:.9}
+  .hero .num{font-size:42px;font-weight:800;line-height:1.1}
+  .hero .sub{font-size:12.5px;opacity:.9;margin-top:2px}
+  .stars{letter-spacing:2px;font-size:17px;line-height:1}
+  .stars .off{opacity:.28}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .nm{font-weight:800;font-size:14.5px}
+  .row .sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .pct{font-weight:800;font-size:16px}
+  .badge{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:9px;margin-inline-start:6px}
+  .b1{background:#EAF3EC;color:#2F7A4A}
+  .b2{background:#FDF3E2;color:#A97A16}
+  .b3{background:#FBE9F1;color:#B03F6E}
+  .bar{height:7px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:8px}
+  .bar > i{display:block;height:100%;border-radius:6px}
+  .strip{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin-top:10px}
+  .cell{height:16px;border-radius:5px;background:var(--soft)}
+  .legend{display:flex;gap:12px;margin-top:10px;font-size:11.5px;color:var(--muted);align-items:center}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-inline-end:4px;vertical-align:middle}
+  .note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:4px}
+  .nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 0 12px;font-size:11.5px;color:var(--muted)}
+  .nav b{display:block;font-size:17px;line-height:1.3}
+  .nav .on{color:var(--blue);font-weight:800}
+  .tag{display:inline-block;background:#FFF6E5;color:#8A6516;border-radius:8px;font-size:11px;font-weight:800;padding:3px 8px;margin-inline-start:6px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="nav">
+  <div><b>⌂</b>أنا</div>
+  <div><b>👥</b>العيلة</div>
+  <div><b>☰</b>متابعة</div>
+  <div><b>🔒</b>أكواد</div>
+  <div class="on"><b>📊</b>التقرير</div>
+</div>
+<script>
+/* ================= نموذج تجريبي — بيانات وهمية ================= */
+var MEMBERS = [
+  { id: 'm2', name: 'مريم', emoji: '🐰', tone: '#D96A9A', bg: '#FBE9F1' },
+  { id: 'm3', name: 'يوسف', emoji: '🦁', tone: '#2E6FA8', bg: '#E3EEF8' },
+  { id: 'm4', name: 'جنى', emoji: '🦋', tone: '#2F9E8F', bg: '#E2F2EF' }
+];
+var TARGET = { prayers: 5, quran: 3, sadaqa: 5, help: 1 };
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var TODAY = new Date(2026, 11, 18);
+
+/* مولّد أرقام ثابت عشان النموذج يبان زي الواقع كل مرة */
+function seedOf(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100000; return h; }
+function rnd(seed) { var x = Math.sin(seed) * 10000; return x - Math.floor(x); }
+
+function dayData(mid, day) {
+  var s = seedOf(mid + ':' + day);
+  var base = 0.45 + rnd(s) * 0.55;               /* 45%..100% */
+  var prayers = Math.round(base * 5);
+  var quran = Math.max(0, Math.round(base * 3 + (rnd(s + 7) - 0.5)));
+  var sadaqa = Math.max(0, Math.round(base * 5 + (rnd(s + 13) - 0.5) * 3));
+  var help = rnd(s + 21) > 0.45 ? 1 : 0;
+  return { prayers: Math.min(5, prayers), quran: Math.min(6, quran), sadaqa: Math.min(10, sadaqa), help: help };
+}
+
+function daysIn(ym) { var p = ym.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
+function elapsed(ym) {
+  var p = ym.split('-');
+  var y = +p[0], m = +p[1];
+  if (y < TODAY.getFullYear() || (y === TODAY.getFullYear() && m < TODAY.getMonth() + 1)) return daysIn(ym);
+  if (y === TODAY.getFullYear() && m === TODAY.getMonth() + 1) return TODAY.getDate();
+  return 0;
+}
+function ymLabel(ym) { var p = ym.split('-'); return AR_MONTHS[(+p[1] - 1) % 12] + ' ' + p[0]; }
+function ymShift(ym, d) { var p = ym.split('-'); var dt = new Date(+p[0], (+p[1] - 1) + d, 1); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); }
+
+var state = { mid: 'm2', ym: '2026-12' };
+
+function stars(pct, color) {
+  var n = Math.round(pct / 20);
+  var out = '';
+  for (var i = 0; i < 5; i++) out += '<span class="' + (i < n ? '' : 'off') + '">★</span>';
+  return '<span class="stars" style="color:' + color + '">' + out + '</span>';
+}
+function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+function clamp(n) { return Math.max(0, Math.min(100, n)); }
+
+function reportFor(mid, ym) {
+  var total = daysIn(ym), n = elapsed(ym);
+  var sum = { prayers: 0, quran: 0, sadaqa: 0, help: 0 };
+  var days = [];
+  for (var d = 1; d <= total; d++) {
+    var day = dayData(mid, d);
+    if (d <= n) {
+      sum.prayers += day.prayers; sum.quran += day.quran; sum.sadaqa += day.sadaqa; sum.help += day.help;
+    }
+    days.push(day);
+  }
+  var today = dayData(mid, n || 1);
+  var caps = {
+    prayers: TARGET.prayers * n,
+    quran: TARGET.quran * n,
+    sadaqa: TARGET.sadaqa * n,
+    help: TARGET.help * n
+  };
+  var out = { n: n, total: total, days: days, sum: sum, caps: caps, today: today };
+  out.monthPct = {
+    prayers: clamp(pct(sum.prayers, caps.prayers)),
+    quran: clamp(pct(sum.quran, caps.quran)),
+    sadaqa: clamp(pct(sum.sadaqa, caps.sadaqa)),
+    help: clamp(pct(sum.help, caps.help))
+  };
+  out.todayPct = {
+    prayers: clamp(pct(today.prayers, TARGET.prayers)),
+    quran: clamp(pct(today.quran, TARGET.quran)),
+    sadaqa: clamp(pct(today.sadaqa, TARGET.sadaqa)),
+    help: clamp(pct(today.help, TARGET.help))
+  };
+  out.overall = Math.round((out.monthPct.prayers + out.monthPct.quran + out.monthPct.sadaqa + out.monthPct.help) / 4);
+  out.dayOverall = days.map(function (day, i) {
+    if (i + 1 > n) return null;
+    return Math.round((clamp(pct(day.prayers, TARGET.prayers)) + clamp(pct(day.quran, TARGET.quran)) + clamp(pct(day.sadaqa, TARGET.sadaqa)) + clamp(pct(day.help, TARGET.help))) / 4);
+  });
+  return out;
+}
+
+var ITEMS = [
+  { key: 'prayers', name: 'الصلوات الخمس', icon: '🕌', color: '#2E6FA8', unit: function (v) { return v + ' من 5 صلوات'; } },
+  { key: 'quran', name: 'القرآن', icon: '📖', color: '#2F9E8F', unit: function (v) { return v + ' من 3 صفحات'; } },
+  { key: 'sadaqa', name: 'الصدقة', icon: '🤲', color: '#C9962B', unit: function (v) { return v + ' من 5 جنيه'; } },
+  { key: 'help', name: 'مساعدة ماما', icon: '💗', color: '#D96A9A', unit: function (v) { return v + ' من مرة'; } }
+];
+
+function render() {
+  var m = MEMBERS.filter(function (x) { return x.id === state.mid; })[0] || MEMBERS[0];
+  var r = reportFor(state.mid, state.ym);
+  var chips = MEMBERS.map(function (x) {
+    return '<button class="chip ' + (x.id === state.mid ? 'on' : '') + '" onclick="pick(\'' + x.id + '\')">' + x.name + '</button>';
+  }).join('');
+
+  var rows = ITEMS.map(function (it) {
+    var mp = r.monthPct[it.key], tp = r.todayPct[it.key];
+    var badge = mp >= 80 ? '<span class="badge b1">ممتاز</span>' : mp >= 55 ? '<span class="badge b2">كويس</span>' : '<span class="badge b3">محتاج تشجيع</span>';
+    return '<div class="row" style="display:block">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between">' +
+        '<div><div class="nm">' + it.icon + ' ' + it.name + badge + '</div>' +
+        '<div class="sub">النهاردة: ' + it.unit(r.today[it.key]) + ' — ' + tp + '%</div></div>' +
+        '<div style="text-align:left"><div class="pct" style="color:' + it.color + '">' + mp + '%</div>' + stars(mp, it.color) + '</div>' +
+      '</div>' +
+      '<div class="bar"><i style="width:' + mp + '%;background:' + it.color + '"></i></div>' +
+      '<div class="sub" style="margin-top:6px">تراكمي الشهر: ' + r.sum[it.key] + ' من ' + r.caps[it.key] + ' — من ' + r.n + ' يوم</div>' +
+    '</div>';
+  }).join('');
+
+  var cells = r.dayOverall.map(function (v, i) {
+    if (v === null) return '<div class="cell" style="opacity:.35"></div>';
+    var c = v >= 80 ? '#2F9E8F' : v >= 55 ? '#8FBF6A' : v >= 35 ? '#E8B44A' : '#E08A7A';
+    return '<div class="cell" style="background:' + c + '" title="' + (i + 1) + '"></div>';
+  }).join('');
+
+  document.getElementById('app').innerHTML =
+    '<div class="top"><div class="ava" style="background:' + m.bg + ';color:' + m.tone + '">' + m.emoji + '</div>' +
+      '<div><h1>' + m.name + '</h1><div class="tiny">تقرير ' + ymLabel(state.ym) + '</div></div>' +
+      '<div style="margin-inline-start:auto"><span class="tag">نموذج</span></div></div>' +
+    '<div class="chips">' + chips + '</div>' +
+    '<div class="card"><div class="monthnav">' +
+      '<button class="mbtn" onclick="shift(-1)">‹ اللي فات</button>' +
+      '<div class="mlabel">' + ymLabel(state.ym) + '</div>' +
+      '<button class="mbtn" onclick="shift(1)">الجاي ›</button>' +
+    '</div></div>' +
+    '<div class="hero">' +
+      '<div class="lbl">التقرير التراكمي للشهر</div>' +
+      '<div style="display:flex;align-items:flex-end;justify-content:space-between">' +
+        '<div><div class="num">' + r.overall + '%</div>' +
+        '<div class="sub">متوسط الأربع بنود · من ' + r.n + ' يوم</div></div>' +
+        '<div style="text-align:center">' + stars(r.overall, '#FFD98A') + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' + rows + '</div>' +
+    '<div class="card"><div style="font-weight:800;font-size:14px">يوم بيوم</div>' +
+      '<div class="sub" style="font-size:12px;color:var(--muted);margin-top:3px">كل مربع يوم — كل ما لونه غامق كل ما كان أحسن</div>' +
+      '<div class="strip">' + cells + '</div>' +
+      '<div class="legend"><span><i class="dot" style="background:#2F9E8F"></i>ممتاز</span>' +
+      '<span><i class="dot" style="background:#8FBF6A"></i>كويس</span>' +
+      '<span><i class="dot" style="background:#E8B44A"></i>متوسط</span>' +
+      '<span><i class="dot" style="background:#E08A7A"></i>ضعيف</span></div>' +
+      '<div class="note">النسبة اليومية = اللي اتعمل النهاردة من هدف اليوم. النسبة التراكمية = مجموع الشهر من إجمالي هدف الشهر لحد النهاردة.</div>' +
+    '</div>';
+}
+
+function pick(id) { state.mid = id; render(); }
+function shift(d) { state.ym = ymShift(state.ym, d); render(); }
+render();
+</script>
+</body>
+</html>
