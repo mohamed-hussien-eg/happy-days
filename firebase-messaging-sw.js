@@ -1,33 +1,111 @@
-/* Happy Days — service worker للإشعارات (Push) */
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+/* Happy Days — service worker: إشعارات + تخزين التطبيق للعمل أوفلاين */
+try {
+  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+} catch (e) { /* لو الاستيراد فشل (أول تحميل أوفلاين) التطبيق يفضل شغال من الكاش */ }
 
-firebase.initializeApp({
-  apiKey: 'AIzaSyAeKPzs4gzp_kNxIow3uu6awbaaL7CNVKQ',
-  authDomain: 'family-score-673c3.firebaseapp.com',
-  projectId: 'family-score-673c3',
-  storageBucket: 'family-score-673c3.firebasestorage.app',
-  messagingSenderId: '1036776256917',
-  appId: '1:1036776256917:web:8b37d67b1b1d115103329c'
+var CACHE = 'happy-days-v18';
+var SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(SHELL.map(function (u) {
+        return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
 });
 
-var messaging = firebase.messaging();
-var ICON = 'https://mohamed-hussien-eg.github.io/family-score/icon-192.png';
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        if (k !== CACHE) return caches.delete(k);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+/* أي طلب API (فايربيز/جوجل) مايتخزنش أبداً — لازم يروح للشبكة */
+function isApi(url) {
+  return /firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|firebaseinstallations|googleapis\.com\/v1\/|fcmregistrations|firebase\.google\.com/.test(url);
+}
+
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+  var url = req.url;
+  if (isApi(url)) return; /* شبكة بس */
+
+  /* فتح الصفحة نفسها: الشبكة الأول، ولو مفيش نت نرجّع النسخة المخزنة */
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (r) {
+          return r || caches.match('./') || new Response(
+            '<!doctype html><meta charset="utf-8"><title>Happy Days</title>' +
+            '<body style="font-family:Tahoma;direction:rtl;text-align:center;padding:40px">' +
+            '<h2>التطبيق مش متخزن على الجهاز</h2><p>افتح التطبيق مرة واحدة والنت شغال، وبعدها هيشتغل أوفلاين.</p></body>',
+            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+          );
+        });
+      })
+    );
+    return;
+  }
+
+  /* ملفات ثابتة (التطبيق + سكربتات فايربيز): من الكاش فوراً وبعدها تحديث في الخلفية */
+  event.respondWith(
+    caches.match(req).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        if (res && (res.status === 200 || res.type === 'opaque')) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+        }
+        return res;
+      }).catch(function () { return hit; });
+      return hit || net;
+    })
+  );
+});
+
+/* ---------- الإشعارات (زي الأول) ---------- */
 var ROOT = '/happy-days/';
+var ICON = 'https://mohamed-hussien-eg.github.io/happy-days/icon-192.png';
 
-messaging.onBackgroundMessage(function (payload) {
-  var n = (payload && payload.notification) || {};
-  var d = (payload && payload.data) || {};
-  var title = n.title || d.title || 'Happy Days';
-  var body = n.body || d.body || 'افتكر تسجل نقطك النهاردة ❤️';
-  self.registration.showNotification(title, {
-    body: body,
-    icon: ICON,
-    badge: ICON,
-    tag: d.tag || 'happy-days',
-    data: { url: d.url || ROOT }
+try {
+  firebase.initializeApp({
+    apiKey: 'AIzaSyAeKPzs4gzp_kNxIow3uu6awbaaL7CNVKQ',
+    authDomain: 'family-score-673c3.firebaseapp.com',
+    projectId: 'family-score-673c3',
+    storageBucket: 'family-score-673c3.firebasestorage.app',
+    messagingSenderId: '1036776256917',
+    appId: '1:1036776256917:web:8b37d67b1b1d115103329c'
   });
-});
+  var messaging = firebase.messaging();
+  messaging.onBackgroundMessage(function (payload) {
+    var n = (payload && payload.notification) || {};
+    var d = (payload && payload.data) || {};
+    self.registration.showNotification(n.title || d.title || 'Happy Days', {
+      body: n.body || d.body || 'افتكر تسجل نقطك النهاردة ❤️',
+      icon: ICON,
+      badge: ICON,
+      tag: d.tag || 'happy-days',
+      data: { url: d.url || ROOT }
+    });
+  });
+} catch (e) {}
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
@@ -43,9 +121,4 @@ self.addEventListener('notificationclick', function (event) {
       return clients.openWindow(url);
     })
   );
-});
-
-/* شرط إن كروم يعتبر التطبيق قابل للتثبيت: service worker فيه fetch handler */
-self.addEventListener('fetch', function (event) {
-  /* مرور عادي للشبكة — مفيش تخزين مؤقت */
 });
