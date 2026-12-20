@@ -283,7 +283,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v48';
+var APP_VERSION = 'v49';
 function versionLabel() {
   var m = String(APP_VERSION).match(/^v(\d)(\d+)$/);
   return m ? m[1] + '.' + m[2] : String(APP_VERSION).replace(/^v/, '');
@@ -658,7 +658,10 @@ function cloudStartListeners() {
   syncNotice();
 }
 function cloudInit() {
-  if (!cloudReady() || cloud.started) { syncNotice(); return; }
+  if (!cloudReady() || cloud.started) {
+    if (!cloudReady()) AUTH_DONE = true; /* مفيش فايربيز على الصفحة → مفيش جلسة بنستناها */
+    syncNotice(); return;
+  }
   cloud.started = true;
   try {
     firebase.initializeApp(FIREBASE_CFG);
@@ -690,6 +693,7 @@ function cloudInit() {
         AUTH_DONE = true;
         authGate(true, '');
         syncNotice();
+        try { render(); } catch (e) {}
         return;
       }
       if (!u) {
@@ -697,6 +701,7 @@ function cloudInit() {
         AUTH_DONE = true;
         authGate(true, '');
         syncNotice();
+        try { render(); } catch (e) {}
         return;
       }
       authGate(false);
@@ -716,6 +721,7 @@ function cloudInit() {
     CLOUD_DOWN = true;
     AUTH_DONE = true;
     syncNotice();
+    try { render(); } catch (e2) {}
   }
   try {
     window.addEventListener('online', function () { CLOUD_DOWN = false; syncNotice(); });
@@ -1613,7 +1619,15 @@ function go(name) {
 }
 
 /* ====================== شاشة الترحيب ====================== */
-function viewSplash() { viewWelcome(); return; }
+function viewSplash() {
+  h('<div class="screen welcome">' +
+    '<img class="logo" src="icon-512.png" alt="Happy Days" style="width:156px;height:156px;border-radius:34px;object-fit:cover;box-shadow:0 10px 24px rgba(45,75,110,.18)">' +
+    '<h1 dir="ltr" style="letter-spacing:0.5px">Happy Days</h1>' +
+    '<p class="sub">بنجهز صفحتك</p>' +
+    '<div class="splashdot"><span></span><span></span><span></span></div>' +
+    '</div>');
+}
+
 
 function viewWelcome() {
   h('<div class="screen welcome">' + '<img class="logo" src="icon-512.png" alt="Happy Days" style="width:156px;height:156px;border-radius:34px;object-fit:cover;box-shadow:0 10px 24px rgba(45,75,110,.18)">' + '<h1 dir="ltr" style="letter-spacing:0.5px">Happy Days</h1>' + '<p class="sub">نقط كل واحد في البيت: صلوات، قرآن، صدقة، ومساعدة ماما. واللي يجمع أكتر ياخد الجايزة.</p>' + '<button class="btn" onclick="startGate()">ادخل</button>' + (storageOk ? '' : '<p class="tiny" style="margin-top:14px;color:#B0442C;font-weight:700">المتصفح ده مش بيحفظ البيانات، افتح الملف من كروم.</p>') + '</div>');
@@ -3595,6 +3609,12 @@ try {
 function render() {
   try {
     ensureDb();
+    /* لحد ما نتأكد فيه جلسة ولا لأ: شاشة تجهيز، مش شاشة «ادخل» */
+    if (!AUTH_DONE) {
+      viewSplash();
+      syncNotice();
+      return;
+    }
     /* ما نعرضش أي شاشة غير بعد ما نعرف فيه جلسة ولا لأ — ولا نرمي المستخدم على «ادخل» وهو داخل */
     /* مفيش شاشة تجهيز بتمنع التطبيق: بنرسم على طول والدخول بيكمل في الخلفية */
     if (LINK_GATE && isAppAdmin()) {
