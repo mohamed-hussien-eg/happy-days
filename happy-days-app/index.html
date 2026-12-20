@@ -283,7 +283,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v51';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION = 'v52';            /* ترقيم داخلي للتحديث التلقائي بس */
 var APP_VERSION_LABEL = '2.1';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
@@ -2473,7 +2473,11 @@ function viewGateAdmin() {
       (r.code
         ? '<div class="between"><div><span class="tiny muted">الكود</span><div class="gcode">' + gatePretty(r.code) + '</div></div>' +
           '<button class="checkbtn" style="min-height:34px;padding:0 12px;font-size:12px" onclick="copyText(\'' + r.code + '\')">نسخ</button></div>'
-        : '<button class="gbtn ok" onclick="issueCode(\'' + esc(r.id) + '\')">اعمل كود</button>') +
+        : '') +
+      '<div class="gbtns">' +
+      (r.code ? '' : '<button class="gbtn" onclick="issueCode(\'' + esc(r.id) + '\')">اعمل كود</button>') +
+      '<button class="gbtn danger" onclick="askRejectRequest(\'' + esc(r.id) + '\')">رفض</button>' +
+      '</div>' +
       '</div></div>';
   }).join('');
   var fams = (FAM.rows || []).slice();
@@ -3728,6 +3732,55 @@ try {
   if (qp.get('p')) LINK_PRAYER = { pid: String(qp.get('p')).toLowerCase(), key: qp.get('d') || dayKey() };
   if (qp.get('gate')) LINK_GATE = true;
 } catch (e) {}/* ===== v32: إصلاح «إلغاء الكود» + «إلغاء النشاط» لعيلة بدون كود + منع أي عيلة تدخل من غير كود ===== */
+function askRejectRequest(uid) {
+  var r = null, i;
+  for (i = 0; i < (GRQ.list || []).length; i++) {
+    if (GRQ.list[i] && GRQ.list[i].id === uid) r = GRQ.list[i];
+  }
+  FAM.err = '';
+  FAM.confirm = {
+    kind: 'rejectreq',
+    uid: String(uid || ''),
+    label: 'رفض طلب ' + ((r && r.name) ? r.name : '') + '؟ الطلب هيتشال من القايمة' + ((r && r.code) ? '، والكود هيتلغي.' : '.')
+  };
+  render();
+}
+function rejectRequest(uid) {
+  if (!cloud.fs || !isAppAdmin() || !uid) {
+    FAM.err = 'مش قادر أرفض — مفيش صلاحية';
+    render();
+    return;
+  }
+  var r = null, i;
+  for (i = 0; i < (GRQ.list || []).length; i++) {
+    if (GRQ.list[i] && GRQ.list[i].id === uid) r = GRQ.list[i];
+  }
+  var code = (r && r.code) ? String(r.code) : '';
+  FAM.busy = 'reject';
+  FAM.err = '';
+  render();
+  var p = Promise.resolve();
+  if (code) {
+    p = cloud.fs.collection('gates').doc(code).set({ active: false, revoked: true, revokedAt: Date.now() }, { merge: true });
+  }
+  p.then(function () {
+    return cloud.fs.collection('gateRequests').doc(uid).delete();
+  }).then(function () {
+    FAM.busy = null;
+    var left = [];
+    for (var j = 0; j < (GRQ.list || []).length; j++) {
+      if (GRQ.list[j] && GRQ.list[j].id !== uid) left.push(GRQ.list[j]);
+    }
+    GRQ.list = left;
+    delete GRQ.seen[uid];
+    toast('الطلب اتشال');
+    render();
+  }).catch(function () {
+    FAM.busy = null;
+    FAM.err = 'مش قادر أرفض الطلب — جرب تاني';
+    render();
+  });
+}
 function famConfirmHtml() {
   if (!FAM.confirm) return '';
   return '<div class="card" style="border:2px solid #E9A79A;background:#FDF2EF">' +
@@ -3742,7 +3795,8 @@ function famConfirmGo() {
   var c = FAM.confirm;
   if (!c) return;
   FAM.confirm = null;
-  if (c.kind === 'close' || c.kind === 'stop') closeFamily(c.code);
+  if (c.kind === 'rejectreq') rejectRequest(c.uid);
+  else if (c.kind === 'close' || c.kind === 'stop') closeFamily(c.code);
   else if (c.kind === 'reopen') reopenFamily(c.code);
   else revokeGate(c.code, c.famId);
 }
