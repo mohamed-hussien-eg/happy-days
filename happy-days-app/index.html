@@ -283,7 +283,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v52';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION = 'v53';            /* ترقيم داخلي للتحديث التلقائي بس */
 var APP_VERSION_LABEL = '2.1';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
@@ -2354,6 +2354,7 @@ function loadFamilies() {
     FAM.loading = false;
     FAM.err = '';
     render();
+    try { dropJoinedRequests(); } catch (e) {}
   }).catch(function (e) {
     FAM.loading = false;
     FAM.err = 'مش قادرين نقرا العيلات — ' + ((e && e.code) || '');
@@ -2455,12 +2456,53 @@ function viewAdminHome() {
     '<div style="height:8px"></div>' + navBar('adminhome') + '</div>');
 }
 /* شاشة الأكواد: الطلبات فوق والعيلات تحت — زرار واحد لكل عيلة */
+function reqAlreadyInFamily(r) {
+  if (!r) return false;
+  var code = String(r.code || '').toUpperCase();
+  var email = String(r.email || '').toLowerCase();
+  var rows = FAM.rows || [];
+  for (var i = 0; i < rows.length; i++) {
+    var f = rows[i];
+    if (code && f.gate && String(f.gate.code || '').toUpperCase() === code) return true;
+    if (r.id && f.ownerUid && r.id === f.ownerUid) return true;
+    if (email && f.ownerEmail && String(f.ownerEmail).toLowerCase() === email) return true;
+  }
+  return false;
+}
+/* أي طلب صاحبه بقى عضو في عيلة: بيتشال من قاعدة البيانات لوحده */
+function dropJoinedRequests() {
+  if (!cloud.fs || !isAppAdmin() || GRQ.sweep) return;
+  var list = (GRQ.list || []).slice();
+  if (!list.length) return;
+  GRQ.sweep = true;
+  var jobs = [];
+  list.forEach(function (r) {
+    if (!r) return;
+    if (r.status !== 'pending' && !(r.status === 'issued' && r.code)) return;
+    var p;
+    if (reqAlreadyInFamily(r)) {
+      p = Promise.resolve(true);
+    } else {
+      p = cloud.fs.collection('users').doc(r.id).get().then(function (s) {
+        var v = (s && s.exists && s.data) ? (s.data() || {}) : {};
+        return !!v.hdFamilyId;
+      }, function () { return false; });
+    }
+    jobs.push(p.then(function (inside) {
+      if (!inside) return null;
+      return cloud.fs.collection('gateRequests').doc(r.id).delete().catch(function () {});
+    }));
+  });
+  Promise.all(jobs).then(function () { GRQ.sweep = false; }, function () { GRQ.sweep = false; });
+}
 function viewGateAdmin() {
   if (!isAppAdmin()) { go('me'); return; }
   try { startGateWatch(); } catch (e) {}
   if (FAM.rows === null && !FAM.loading) { loadFamilies(); }
+  try { dropJoinedRequests(); } catch (e) {}
   var reqs = (GRQ.list || []).filter(function (r) {
     if (!r) return false;
+    if (reqAlreadyInFamily(r)) return false; /* الكود اتقبل وبقى عضو في عيلة → مش بنعرضه */
     if (r.status === 'pending') return true;
     return r.status === 'issued' && !!r.code;
   });
