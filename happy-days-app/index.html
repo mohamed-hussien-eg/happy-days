@@ -283,7 +283,7 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v53';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION = 'v54';            /* ترقيم داخلي للتحديث التلقائي بس */
 var APP_VERSION_LABEL = '2.1';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
@@ -2456,16 +2456,20 @@ function viewAdminHome() {
     '<div style="height:8px"></div>' + navBar('adminhome') + '</div>');
 }
 /* شاشة الأكواد: الطلبات فوق والعيلات تحت — زرار واحد لكل عيلة */
+/* مطابقة صاحب الطلب لعيلة: صاحب العيلة نفسه بس (الuid أو الإيميل).
+   مطابقة الكود لوحدها مش دليل عضوية — اتأكدنا إنها بتشيل طلبات غلط. */
+function reqOwnsFamily(r, f) {
+  if (!r || !f) return false;
+  if (r.id && f.ownerUid && r.id === f.ownerUid) return true;
+  var email = String(r.email || '').toLowerCase();
+  if (email && f.ownerEmail && String(f.ownerEmail).toLowerCase() === email) return true;
+  return false;
+}
 function reqAlreadyInFamily(r) {
   if (!r) return false;
-  var code = String(r.code || '').toUpperCase();
-  var email = String(r.email || '').toLowerCase();
   var rows = FAM.rows || [];
   for (var i = 0; i < rows.length; i++) {
-    var f = rows[i];
-    if (code && f.gate && String(f.gate.code || '').toUpperCase() === code) return true;
-    if (r.id && f.ownerUid && r.id === f.ownerUid) return true;
-    if (email && f.ownerEmail && String(f.ownerEmail).toLowerCase() === email) return true;
+    if (reqOwnsFamily(r, rows[i])) return true;
   }
   return false;
 }
@@ -2485,7 +2489,14 @@ function dropJoinedRequests() {
     } else {
       p = cloud.fs.collection('users').doc(r.id).get().then(function (s) {
         var v = (s && s.exists && s.data) ? (s.data() || {}) : {};
-        return !!v.hdFamilyId;
+        var fam = String(v.hdFamilyId || '');
+        if (!fam) return false;                 /* مش عضو في أي عيلة */
+        if (!r.code) return true;               /* عضو خلاص ومفيش كود على الطلب */
+        var f = null, rows = FAM.rows || [];
+        for (var i = 0; i < rows.length; i++) { if (rows[i] && rows[i].code === fam) f = rows[i]; }
+        if (!f || !f.gate) return false;        /* مش عارفين كود عيلته → منلمسش الطلب */
+        /* لازم يكون عضو في نفس العيلة اللي الكود بتاعها */
+        return String(f.gate.code || '').toUpperCase() === String(r.code || '').toUpperCase();
       }, function () { return false; });
     }
     jobs.push(p.then(function (inside) {
