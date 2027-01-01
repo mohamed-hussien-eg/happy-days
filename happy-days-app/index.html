@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v59';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.4';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v60';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.4.1';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -539,6 +539,7 @@ try {
 } catch (e) {}
   try {
     migrate(db);
+    healOff(db);
   } catch (e) {
     db.settings = db.settings || {};
     db.accounts = db.accounts || {};
@@ -630,6 +631,7 @@ function cloudApplyMembers(snap) {
   if (!any) return false;
   db.accounts = acc;
   db.logs = logs;
+  if (healOff(db)) { try { saveDb(); } catch (e) {} }
   return true;
 }
 /* ===== تسجيل الدخول بجوجل (إيميلات العيلة بس) ===== */
@@ -3297,6 +3299,23 @@ var OFF_FLOWERS = "<svg class=\"fl fl1\" viewBox=\"0 0 24 24\" aria-hidden=\"tru
 var OFF_CHECK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5 10 17.5 19 7\"/></svg>";
 var OFF_BADGE = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"#EE7BA6\"><circle cx=\"12\" cy=\"5.6\" r=\"4.2\"/><circle cx=\"18.1\" cy=\"10\" r=\"4.2\"/><circle cx=\"15.8\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"8.2\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"5.9\" cy=\"10\" r=\"4.2\"/></g><circle cx=\"12\" cy=\"11.9\" r=\"3\" fill=\"#C0376B\"/></svg>";
 var OFF_BUSY = false;
+/* العلامة الوردية بتتخزن مصفوفة (مش map): الكتابة على السيرفر merge،
+   فالمفتاح اللي بيتحذف محليًا بيرجع تاني من السيرفر. المصفوفة بتستبدل بالكامل. */
+function offIds(d) {
+  if (!Array.isArray(d.offPrayers)) d.offPrayers = [];
+  return d.offPrayers;
+}
+function offMarked(d, id) {
+  return !!(d && Array.isArray(d.offPrayers) && d.offPrayers.indexOf(id) >= 0);
+}
+function offSet(d, id, on) {
+  var a = offIds(d);
+  var i = a.indexOf(id);
+  if (on) { if (i < 0) a.push(id); }
+  else if (i >= 0) a.splice(i, 1);
+  d.offPrayers = a;
+  return a;
+}
 function offRow() {
   var d = getDay(session, dayKey());
   var on = !!d.off;
@@ -3320,8 +3339,8 @@ function pressOff() {
   if (d.off) {
     d.prayers = (d.offSnap && typeof d.offSnap === 'object') ? d.offSnap : {};
     d.off = false;
-    delete d.offSnap;
-    delete d.offPrayers;
+    d.offSnap = null;      /* null مش delete — الحذف المحلي مش بيوصل للسيرفر مع merge */
+    d.offPrayers = [];     /* مصفوفة فاضية بتستبدل القديمة بالكامل */
     saveDb();
     render();
     toast('رجعت زي الأول');
@@ -3346,10 +3365,9 @@ function pressOff() {
     setTimeout(function () {
       var dd = getDay(session, key);
       if (!dd.prayers || typeof dd.prayers !== 'object') dd.prayers = {};
-      if (!dd.offPrayers || typeof dd.offPrayers !== 'object') dd.offPrayers = {};
       var prev = dd.prayers[id];
       dd.prayers[id] = 'start';
-      dd.offPrayers[id] = true;
+      offSet(dd, id, true);
       var row = document.getElementById('pr-' + id);
       if (row) {
         row.classList.add('offday');
@@ -3377,8 +3395,7 @@ function pressOff() {
   setTimeout(function () {
     var df = getDay(session, key);
     if (!df.prayers || typeof df.prayers !== 'object') df.prayers = {};
-    if (!df.offPrayers || typeof df.offPrayers !== 'object') df.offPrayers = {};
-    ids.forEach(function (id) { df.prayers[id] = 'start'; df.offPrayers[id] = true; });
+    ids.forEach(function (id) { df.prayers[id] = 'start'; offSet(df, id, true); });
     df.off = true;
     df.offSnap = snap;
     saveDb();
@@ -3392,12 +3409,29 @@ function pressOff() {
     }
   }, 150 + ids.length * step + 80);
 }
+/* بيتصلح أي يوم فيه علامة وردية بصيغة قديمة (map) أو offSnap سايبة من غير أوف شغال */
+function healOff(dbx) {
+  var changed = false;
+  var logs = (dbx && dbx.logs) || {};
+  for (var mid in logs) {
+    if (!Object.prototype.hasOwnProperty.call(logs, mid)) continue;
+    var days = logs[mid] || {};
+    for (var k in days) {
+      if (!Object.prototype.hasOwnProperty.call(days, k)) continue;
+      var d = days[k];
+      if (!d || typeof d !== 'object') continue;
+      if (d.offPrayers && !Array.isArray(d.offPrayers)) { d.offPrayers = []; changed = true; }
+      if (!d.off && d.offSnap) { d.offSnap = null; changed = true; }
+    }
+  }
+  return changed;
+}
 /* ===== نهاية زرار أوف ===== */
 function setPrayer(pid, kind) {
   var d = getDay(session, dayKey());
   if (!d.prayers || typeof d.prayers !== 'object') d.prayers = {};
-  if (d.offPrayers && typeof d.offPrayers === 'object') delete d.offPrayers[pid];
-  if (d.off) { d.off = false; delete d.offSnap; }
+  if (offMarked(d, pid)) offSet(d, pid, false);
+  if (d.off) { d.off = false; d.offSnap = null; }
   d.prayers[pid] = d.prayers[pid] === kind ? null : kind;
   revealTotal = false;
   saveDb();
@@ -3653,7 +3687,7 @@ function viewMe() {
   var month = monthPoints(session);
   var prayers = activePrayers().map(function (pr) {
     var v = (d.prayers || {})[pr.id];
-    var fromOff = !!(d.offPrayers && d.offPrayers[pr.id]);
+    var fromOff = offMarked(d, pr.id);
     var ps = pStart(pr.id),
       pe = pEnd(pr.id);
     return '<div class="item' + (fromOff ? ' offday' : '') + '" id="pr-' + pr.id + '">' + '<div class="between"><div class="name">' + pr.name + (pr.id === 'fajr' ? ' <span class="chip t" style="font-size:11px;padding:3px 8px">ضعف النقط</span>' : '') + (fromOff ? ' <span class="offbadge">' + OFF_BADGE + '</span>' : '') + (pt[pr.id] ? ' <span class="chip" style="font-size:11px;padding:3px 8px">' + ptFmt(pt[pr.id]) + '</span>' : '') + '</div>' + '<div class="pts" id="prp-' + pr.id + '">' + (v ? '+' + (v === 'start' ? ps : pe) : '') + '</div></div>' + '<div class="seg">' + '<button class="' + (v === 'start' ? 'on' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'start\')">أول الوقت<span>+' + ps + '</span></button>' + '<button class="' + (v === 'end' ? 'on warm' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'end\')">' + (pr.id === 'fajr' ? 'قبل الشروق' : 'آخر الوقت') + '<span>+' + pe + '</span></button>' + '</div>' + '</div>';
