@@ -3011,7 +3011,7 @@ function monthBoardHtml() {
       var d = r.total - reportMonth(r.m.id, ymShift(ym, -1)).total;
       dTxt = d > 0 ? '<span class="mup">▲ +' + d + '</span>' : (d < 0 ? '<span class="mdown">▼ ' + d + '</span>' : '<span class="mflat">زي اللي قبله</span>');
     }
-    var w = Math.max(2, Math.round((r.total / max) * 100));
+    var w = r.total > 0 ? Math.max(4, Math.round((r.total / max) * 100)) : 0;
     return '<div class="mrank">' +
       '<div class="mpos' + (i === 0 && r.total > 0 ? ' top' : '') + '">' + (i + 1) + '</div>' +
       ava(r.m, 'sm') +
