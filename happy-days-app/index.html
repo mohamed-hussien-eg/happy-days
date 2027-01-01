@@ -153,6 +153,23 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .navdot{display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:99px;background:#D9534F;color:#fff;font-size:11px;font-weight:800;margin-right:4px;padding:0 4px}
 .nav button.on{color:var(--coral);background:var(--coral-s)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--gold-s);color:#8A5E10;border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:800;border:0;font-family:inherit;cursor:pointer}
+/* متابعة الشهور: آخر ٣ شهور جوه «متابعة» */
+.mboard .mchip{flex:1;border:2px solid var(--line);background:#fff;border-radius:14px;padding:7px 4px;text-align:center;font-family:inherit;font-size:13px;font-weight:800;color:var(--muted);line-height:1.25;cursor:pointer}
+.mboard .mchip span{display:block;font-size:10.5px;font-weight:700;opacity:.85}
+.mboard .mchip.on{border-color:var(--coral);background:var(--coral-s);color:var(--coral-d)}
+.mboard .mtot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:12px 0 2px}
+.mboard .mtot b{font-size:33px;font-weight:800;line-height:1.1;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.mboard .mrank{display:flex;align-items:flex-start;gap:9px;padding:11px 0;border-top:1px solid var(--line)}
+.mboard .mpos{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:900;background:#F3F1EC;color:var(--muted);flex:0 0 auto;margin-top:2px}
+.mboard .mpos.top{background:var(--gold-s);color:#8A5E10}
+.mboard .mname{font-size:15px;font-weight:800}
+.mboard .mpts{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+.mboard .msplit{font-size:11.5px;font-weight:700;color:var(--muted)}
+.mboard .mbar{height:6px;border-radius:5px;background:#EFF2F6;overflow:hidden;margin-top:6px}
+.mboard .mbar>i{display:block;height:100%;border-radius:5px}
+.mboard .mup{font-size:11.5px;font-weight:800;color:#2F7A4A}
+.mboard .mdown{font-size:11.5px;font-weight:800;color:#B0442C}
+.mboard .mflat{font-size:11.5px;font-weight:800;color:var(--muted)}
 .chip.t{background:var(--teal-s);color:#17766A}
 .toast{position:fixed;bottom:78px;right:50%;transform:translateX(50%);background:#2E2A26;color:#fff;padding:11px 18px;border-radius:14px;font-size:14.5px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
 .toast.on{opacity:1}
@@ -283,8 +300,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v54';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.1';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v55';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.2';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -640,6 +657,7 @@ function cloudStartListeners() {
     if (session && (view.name === 'welcome' || view.name === 'join')) view = { name: 'me' };
     touchLastSeen();
     ensureDb();
+    pruneOldMonths();
     cloudMaybeRender();
   }, function (err) {
     cloud.on = false;
@@ -2929,6 +2947,118 @@ function ymLabel(ym) {
   var p = String(ym).split('-');
   return AR_MONTHS[(+p[1] - 1) % 12] + ' ' + p[0];
 }
+/* ====================== متابعة الشهور (آخر ٣ شهور) ====================== */
+var MONTH_PICK = '';
+var MONTH_SCROLL = 0;
+var PRUNED_FOR = '';
+function monthsWindow() {
+  var out = [];
+  for (var i = 2; i >= 0; i--) out.push(ymShift(monthKey(), -i));
+  return out;
+}
+function monthShort(ym) {
+  var p = String(ym).split('-');
+  return { name: AR_MONTHS[(+p[1] - 1) % 12], year: p[0] };
+}
+function monthsDefault() {
+  var now = monthKey();
+  var has = false;
+  for (var i = 0; i < MEMBERS.length; i++) {
+    if (reportMonth(MEMBERS[i].id, now).total > 0) { has = true; break; }
+  }
+  return has ? now : ymShift(now, -1);
+}
+function pickMonth(ym) {
+  MONTH_SCROLL = window.pageYOffset || window.scrollY || 0;
+  MONTH_PICK = ym;
+  render();
+  try { window.scrollTo(0, MONTH_SCROLL); } catch (e) {}
+}
+function familyMonth(ym) {
+  var out = { total: 0, rows: [] };
+  for (var i = 0; i < MEMBERS.length; i++) {
+    var m = MEMBERS[i];
+    var r = reportMonth(m.id, ym);
+    out.total += r.total;
+    out.rows.push({ m: m, worship: r.worship, work: r.work, total: r.total, activeDays: r.activeDays });
+  }
+  out.rows.sort(function (a, b) { return b.total - a.total; });
+  return out;
+}
+function monthBoardHtml() {
+  var win = monthsWindow();
+  if (win.indexOf(MONTH_PICK) < 0) MONTH_PICK = monthsDefault();
+  var ym = MONTH_PICK;
+  var cur = familyMonth(ym);
+  var oldest = ym === win[0];
+  var diff = null;
+  if (!oldest) {
+    var prev = familyMonth(ymShift(ym, -1));
+    diff = cur.total - prev.total;
+  }
+  var max = 1;
+  for (var i = 0; i < cur.rows.length; i++) { if (cur.rows[i].total > max) max = cur.rows[i].total; }
+  var chips = win.map(function (k) {
+    var s = monthShort(k);
+    return '<button class="mchip ' + (k === ym ? 'on' : '') + '" onclick="pickMonth(\'' + k + '\')">' + s.name +
+      '<span>' + s.year + (k === monthKey() ? ' · شغال' : '') + '</span></button>';
+  }).join('');
+  var rows = cur.rows.map(function (r, i) {
+    var dTxt = '';
+    if (ym === monthKey()) {
+      dTxt = '<span class="mflat">الشهر لسه شغال</span>';
+    } else if (!oldest) {
+      var d = r.total - reportMonth(r.m.id, ymShift(ym, -1)).total;
+      dTxt = d > 0 ? '<span class="mup">▲ +' + d + '</span>' : (d < 0 ? '<span class="mdown">▼ ' + d + '</span>' : '<span class="mflat">زي اللي قبله</span>');
+    }
+    var w = Math.max(2, Math.round((r.total / max) * 100));
+    return '<div class="mrank">' +
+      '<div class="mpos' + (i === 0 && r.total > 0 ? ' top' : '') + '">' + (i + 1) + '</div>' +
+      ava(r.m, 'sm') +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="between"><div class="mname">' + r.m.name + '</div><div class="mpts">' + r.total + '</div></div>' +
+        '<div class="between"><div class="msplit">عبادات ' + r.worship + ' · مساعدة مامي ' + r.work + '</div>' + dTxt + '</div>' +
+        '<div class="mbar"><i style="width:' + w + '%;background:' + (r.m.tone || '#2E6FA8') + '"></i></div>' +
+      '</div></div>';
+  }).join('');
+  var totalDiff = '';
+  if (ym === monthKey()) {
+    totalDiff = 'الشهر لسه شغال';
+  } else if (diff !== null) {
+    var pn = monthShort(ymShift(ym, -1)).name;
+    totalDiff = diff > 0 ? '▲ +' + diff + ' عن ' + pn : (diff < 0 ? '▼ ' + diff + ' عن ' + pn : 'زي ' + pn);
+  }
+  return '<div class="card mboard">' +
+    '<div class="row" style="gap:7px">' + chips + '</div>' +
+    '<div class="mtot"><div><div class="tiny muted" style="font-weight:800">إجمالي العيلة في ' + ymLabel(ym) + '</div>' +
+      '<div><b>' + cur.total + '</b> <span class="tiny muted">نقطة</span></div></div>' +
+      '<div class="tiny muted" style="font-weight:800;text-align:left">' + totalDiff + '</div></div>' +
+    rows +
+    '<div class="tiny muted" style="margin-top:9px;font-weight:700">بنسيب ٣ شهور بس — أول ما يبدأ شهر جديد، أقدم شهر بيتشال لوحده.</div>' +
+  '</div>';
+}
+function pruneOldMonths() {
+  try {
+    if (!isAdmin()) return;
+    var oldest = monthsWindow()[0];
+    if (PRUNED_FOR === oldest) return;
+    PRUNED_FOR = oldest;
+    var any = false;
+    for (var i = 0; i < MEMBERS.length; i++) {
+      var m = MEMBERS[i];
+      var logs = db.logs[m.id];
+      if (!logs) continue;
+      var dead = Object.keys(logs).filter(function (k) { return String(k).slice(0, 7) < oldest; });
+      if (!dead.length) continue;
+      for (var j = 0; j < dead.length; j++) delete logs[dead[j]];
+      db.logs[m.id] = logs;
+      touchMember(m.id);
+      any = true;
+    }
+    if (any) saveDb();
+  } catch (e) {}
+}
+
 function reportDaysInMonth(ym) {
   var p = String(ym).split('-');
   return new Date(+p[0], +p[1], 0).getDate();
@@ -3041,7 +3171,7 @@ function viewRequests() {
   var mineHtml = mine.length ? '<div class="card" style="background:#F3F7FC;border:1px solid #DCE6F1"><div style="font-weight:800;margin-bottom:6px">بنودك النهاردة (بتتقبل على طول)</div>' + mine.map(function (w) {
     return '<div class="between" style="padding:6px 0"><span style="font-size:14px">' + w.name + '</span><span style="font-weight:800;color:#2F9E8F">+' + w.points + ' ✓</span></div>';
   }).join('') + '</div>' : '';
-  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.list + '</div><div><h2>متابعة</h2><div class="tiny muted">طلبات التسجيل وطلبات البنود</div></div></div></div>' + (joins.length ? '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات التسجيل</h3><span class="chip">' + joins.length + '</span></div>' + joinHtml + '</div>' : '') + '<h3 style="margin:6px 4px 10px">طلبات مستنية موافقتك</h3>' + groupsHtml + reportsHtml + prizeHtml + mineHtml + navBar('requests') + '</div>');
+  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.list + '</div><div><h2>متابعة</h2><div class="tiny muted">طلبات التسجيل وطلبات البنود</div></div></div></div>' + (joins.length ? '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات التسجيل</h3><span class="chip">' + joins.length + '</span></div>' + joinHtml + '</div>' : '') + '<h3 style="margin:6px 4px 10px">طلبات مستنية موافقتك</h3>' + groupsHtml + '<h3 style="margin:16px 4px 8px">متابعة الشهور</h3>' + monthBoardHtml() + reportsHtml + prizeHtml + mineHtml + navBar('requests') + '</div>');
 }
 function startGate() {
   if (session) {
