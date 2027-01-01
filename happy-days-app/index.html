@@ -210,6 +210,33 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .gbtn[disabled]{opacity:.42;pointer-events:none}
 .gnote{font-size:11px;color:var(--muted);line-height:1.65;margin-top:7px}
 .sechead{margin:16px 2px 8px;font-size:15px;font-weight:800}
+/* ===== المكافآت الشهرية: خطين تقدّم + سمايل واحتفال ===== */
+.pln{margin-top:9px;background:#F7FAFD;border:1px solid #E6EEF6;border-radius:14px;padding:10px 12px;position:relative;overflow:hidden}
+.pln.hit{background:linear-gradient(180deg,#F2FCF9,#E1F6F0);border-color:#B9E7DC}
+.pln-t{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13.5px}
+.pln-n{margin-inline-start:auto;font-weight:900;font-size:13.5px;color:var(--coral-d);font-variant-numeric:tabular-nums}
+.pln.hit .pln-n{color:#17766A}
+.pln-bar{height:10px;border-radius:99px;background:#E4EDF6;overflow:hidden;margin-top:8px}
+.pln-bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(270deg,#2E6FA8,#8FBBDF)}
+.pln.hit .pln-bar{background:#C8EBE2}
+.pln.hit .pln-bar>i{background:linear-gradient(270deg,#2F9E8F,#63C6B1)}
+.pln-s{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:12px;font-weight:700;color:var(--muted)}
+.pln-prize{background:#FFF6E3;color:#8A5E10;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.pln.hit .pln-prize{background:#fff;color:#17766A;box-shadow:inset 0 0 0 1.5px #B9E7DC}
+.pln-ok{font-size:12.5px;font-weight:800;color:#17766A}
+.pln-face{display:inline-grid;place-items:center;flex:0 0 auto;animation:hdpop .45s ease-out both}
+.pln-face svg{display:block}
+@keyframes hdpop{0%{transform:scale(.55)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.hdconf{position:absolute;inset:0;pointer-events:none}
+.hdconf i{position:absolute;display:block;border-radius:2px}
+.hdceleb{margin-top:10px;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#FFF6E1,#FFE9B8);border:1px solid #F3D79A;position:relative;overflow:hidden}
+.hdceleb.teal{background:linear-gradient(135deg,#E8FAF5,#D2F0E8);border-color:#B9E7DC}
+.hdceleb .ct{flex:1;min-width:0;position:relative;z-index:1}
+.hdceleb .t1{font-weight:900;font-size:14px;color:#7A5209}
+.hdceleb .t2{font-size:11.8px;font-weight:700;color:#8A5E10;line-height:1.45}
+.hdceleb.teal .t1{color:#146B5C}
+.hdceleb.teal .t2{color:#1B7A69}
+.hdceleb .fc{position:relative;z-index:1;display:inline-grid;place-items:center;flex:0 0 auto;filter:drop-shadow(0 4px 10px rgba(180,130,20,.25));animation:hdpop .45s ease-out both}
 </style>
 </head>
 <body>
@@ -300,8 +327,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v55';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.2';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v56';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.3';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -3164,9 +3191,14 @@ function viewRequests() {
   var reportsHtml = '<div class="card" style="margin-bottom:12px"><div style="font-weight:800;margin-bottom:6px">تقرير الشهر</div>' + MEMBERS.map(function (mm) {
     return '<div class="between" style="padding:8px 0;border-top:1px solid var(--line)"><div class="row">' + ava(mm, 'sm') + '<div><div style="font-weight:800;font-size:13.5px">' + mm.name + '</div><div class="tiny muted">الشهر: ' + monthPoints(mm.id) + ' نقطة</div></div></div><button class="btn sm" style="width:auto;padding:8px 14px" onclick="openReport(\'' + mm.id + '\')">التقرير</button></div>';
   }).join('') + '</div>';
-  var prizeHtml = '<div class="card"><div style="font-weight:800;margin-bottom:6px">المكافآت الشهرية</div>' + MEMBERS.map(function (m) {
-    var p = prizeStatus(m.id);
-    return '<div class="between" style="padding:8px 0;border-top:1px solid var(--line)">' + '<div class="row">' + ava(m, 'sm') + '<div><div style="font-weight:800;font-size:13.5px">' + m.name + '</div><div class="tiny muted">عبادات: ' + p.wPoints + ' / ' + p.wTarget + ' نقطة</div>' + '<div class="tiny muted">مساعدة مامي: ' + p.kPoints + ' / ' + p.kTarget + ' نقطة</div></div></div>' + '<span class="chip" style="' + (p.wDone ? 'background:#DDF3EF;color:#1F6F63' : '') + '">' + (p.wDone ? p.wPrize : 0) + ' / ' + p.wPrize + '</span>' + '<span class="chip" style="' + (p.kDone ? 'background:#DDF3EF;color:#1F6F63' : '') + '">' + (p.kDone ? p.kPrize : 0) + ' / ' + p.kPrize + '</span>' + '</div>';
+  var prizeEarned = 0, prizeMax = 0;
+  MEMBERS.forEach(function (mm) {
+    var pp = prizeStatus(mm.id);
+    prizeEarned += pp.total;
+    prizeMax += pp.max;
+  });
+  var prizeHtml = '<div class="card"><div class="between" style="margin-bottom:2px"><div style="font-weight:800">المكافآت الشهرية</div>' + (prizeMax > 0 ? '<span class="chip' + (prizeEarned > 0 ? ' t' : '') + '">المستحق ' + prizeEarned + ' من ' + prizeMax + ' جنيه</span>' : '') + '</div>' + MEMBERS.map(function (m, i) {
+    return prizeMemberHtml(m, i);
   }).join('') + '</div>';
   var mineHtml = mine.length ? '<div class="card" style="background:#F3F7FC;border:1px solid #DCE6F1"><div style="font-weight:800;margin-bottom:6px">بنودك النهاردة (بتتقبل على طول)</div>' + mine.map(function (w) {
     return '<div class="between" style="padding:6px 0"><span style="font-size:14px">' + w.name + '</span><span style="font-weight:800;color:#2F9E8F">+' + w.points + ' ✓</span></div>';
@@ -3396,11 +3428,65 @@ function prizeStatus(mid) {
     max: wPrize + kPrize
   };
 }
+/* وش مبتسم + كونفيتي لكارت المكافآت */
+var HD_FACE = '<svg viewBox="0 0 44 44" width="__W__" height="__W__"><circle cx="22" cy="22" r="20" fill="#F2B33D"/><circle cx="22" cy="22" r="20" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="15.5" cy="17" r="3.1" fill="#6B4A12"/><circle cx="28.5" cy="17" r="3.1" fill="#6B4A12"/><path d="M13.5 25.5 Q22 34.5 30.5 25.5" fill="none" stroke="#6B4A12" stroke-width="3.1" stroke-linecap="round"/></svg>';
+function faceSvg(w) {
+  return HD_FACE.split('__W__').join(String(w));
+}
+function confettiBits(seed, n, mode) {
+  var cols = ['#F2B33D', '#2F9E8F', '#2E6FA8', '#E4735C', '#8FBBDF', '#F3D79A'];
+  var st = Math.abs(Number(seed) || 1) % 233280;
+  function rnd() {
+    st = (st * 9301 + 49297) % 233280;
+    return st / 233280;
+  }
+  var out = '';
+  for (var i = 0; i < n; i++) {
+    var x, y;
+    if (mode === 'v') {          /* فوق وتحت بس، عشان ميتغطّاش على الكلام */
+      x = 1 + rnd() * 96;
+      y = rnd() < .5 ? (rnd() * 7) : (91 + rnd() * 8);
+    } else {                     /* على الجناب */
+      x = rnd() < .5 ? (93 + rnd() * 6.5) : (rnd() * 7);
+      y = 2 + rnd() * 94;
+    }
+    var w = 3 + Math.floor(rnd() * 4);
+    var h = 3 + Math.floor(rnd() * 7);
+    var c = cols[Math.floor(rnd() * cols.length)];
+    var rot = Math.floor(rnd() * 180);
+    var rad = rnd() < .3 ? '50%' : '2px';
+    out += '<i style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;width:' + w + 'px;height:' + h + 'px;background:' + c + ';border-radius:' + rad + ';transform:rotate(' + rot + 'deg);opacity:' + (.6 + rnd() * .4).toFixed(2) + '"></i>';
+  }
+  return '<span class="hdconf">' + out + '</span>';
+}
+function prizeLineHtml(title, val, target, prize, done, seed) {
+  var pct = target > 0 ? Math.min(100, Math.round(val / target * 100)) : 0;
+  var left = Math.max(0, target - val);
+  var head = '<div class="pln-t">' + (done ? '<span class="pln-face">' + faceSvg(25) + '</span>' : '') + '<span>' + title + '</span><span class="pln-n">' + val + ' من ' + target + '</span></div>';
+  var foot = done ?
+    '<div class="pln-s"><span class="pln-ok">مبروك! وصل الهدف ✓</span><span class="pln-prize">استحق ' + prize + ' جنيه</span></div>' :
+    '<div class="pln-s"><span>فاضل ' + left + ' نقطة</span><span class="pln-prize">المكافأة ' + prize + ' جنيه</span></div>';
+  return '<div class="pln' + (done ? ' hit' : '') + '">' + head + '<div class="pln-bar"><i style="width:' + pct + '%"></i></div>' + foot + (done ? confettiBits(seed, 12, 'v') : '') + '</div>';
+}
+function prizeMemberHtml(m, idx) {
+  var p = prizeStatus(m.id);
+  var both = p.wDone && p.kDone;
+  var celeb = '';
+  if (p.wDone || p.kDone) {
+    var txt = both ? 'خدت المكافأتين — مستحق ' + p.total + ' جنيه' : (p.wDone ? 'وصلت هدف العبادات · استحق ' + p.wPrize + ' جنيه' : 'وصلت هدف مساعدة مامي · استحق ' + p.kPrize + ' جنيه');
+    celeb = '<div class="hdceleb' + (both ? ' teal' : '') + '">' + confettiBits(idx * 7 + 3, 16) + '<span class="fc">' + faceSvg(30) + '</span><div class="ct"><div class="t1">مبروك يا ' + m.name + '!</div><div class="t2">' + txt + '</div></div></div>';
+  }
+  return '<div style="padding:12px 0;' + (idx ? 'border-top:1px solid var(--line);' : '') + '">' +
+    '<div class="row">' + ava(m, 'sm') + '<div><div style="font-weight:800;font-size:14.5px">' + m.name + '</div></div></div>' +
+    prizeLineHtml('عبادات', p.wPoints, p.wTarget, p.wPrize, p.wDone, idx * 11 + 1) +
+    prizeLineHtml('مساعدة مامي', p.kPoints, p.kTarget, p.kPrize, p.kDone, idx * 11 + 5) +
+    celeb + '</div>';
+}
 function prizeMeters(mid) {
   var p = prizeStatus(mid);
   var row = function (title, val, target, prize, done, sub) {
     var pct = target > 0 ? Math.min(100, Math.round(val / target * 100)) : 0;
-    return '<div style="margin-top:10px;background:rgba(255,255,255,.20);border-radius:12px;padding:10px 12px">' + '<div class="between" style="font-weight:800;font-size:14px"><span>' + title + '</span><span>' + val + ' / ' + target + '</span></div>' + '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.4);margin-top:7px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:#fff;border-radius:99px"></div></div>' + '<div style="font-weight:800;margin-top:6px;font-size:13px">' + (done ? 'استحق ' + prize + ' جنيه ✓' : 'فاضل ' + Math.max(0, target - val) + ' نقطة · المكافأة ' + prize + ' جنيه') + '</div>' + '<div style="font-size:11.5px;opacity:.9;margin-top:3px">' + sub + '</div>' + '</div>';
+    return '<div style="margin-top:10px;background:rgba(255,255,255,.20);border-radius:12px;padding:10px 12px">' + '<div class="between" style="font-weight:800;font-size:14px"><span class="row" style="gap:7px">' + (done ? '<span class="pln-face">' + faceSvg(22) + '</span>' : '') + '<span>' + title + '</span></span><span>' + val + ' من ' + target + '</span></div>' + '<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.4);margin-top:7px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:#fff;border-radius:99px"></div></div>' + '<div style="font-weight:800;margin-top:6px;font-size:13px">' + (done ? 'استحق ' + prize + ' جنيه ✓' : 'فاضل ' + Math.max(0, target - val) + ' نقطة · المكافأة ' + prize + ' جنيه') + '</div>' + '<div style="font-size:11.5px;opacity:.9;margin-top:3px">' + sub + '</div>' + '</div>';
   };
   return '<div style="margin-top:12px">' + '<div style="font-weight:800;font-size:13px;opacity:.95">المكافآت الشهرية · المستحق ' + p.total + ' من ' + p.max + ' جنيه</div>' + row('مكافأة العبادات', p.wPoints, p.wTarget, p.wPrize, p.wDone, 'صلوات + قرآن + صدقة') + row('مكافأة مساعدة مامي', p.kPoints, p.kTarget, p.kPrize, p.kDone, 'مساعدة مامي') + '</div>';
 }
