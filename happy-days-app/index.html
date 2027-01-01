@@ -237,38 +237,6 @@ input::placeholder{color:#C6B2BC;font-weight:600}
 .hdceleb.teal .t1{color:#146B5C}
 .hdceleb.teal .t2{color:#1B7A69}
 .hdceleb .fc{position:relative;z-index:1;display:inline-grid;place-items:center;flex:0 0 auto;filter:drop-shadow(0 4px 10px rgba(180,130,20,.25));animation:hdpop .45s ease-out both}
-
-/* ===== زرار «أوف» — صلوات اليوم كلها بدوسة واحدة ===== */
-.offwrap{margin:2px 0 14px}
-.offbtn{position:relative;display:flex;align-items:center;justify-content:center;width:100%;
- min-height:62px;border:0;border-radius:999px;font-family:inherit;font-size:22px;font-weight:900;
- color:#fff;letter-spacing:.5px;cursor:pointer;overflow:hidden;
- background:linear-gradient(180deg,#FFA6C8 0%,#F4739F 45%,#E3568C 100%);
- box-shadow:0 6px 0 #C64074, 0 13px 24px rgba(226,85,140,.30), inset 0 2px 0 rgba(255,255,255,.55);
- transition:transform .12s ease,box-shadow .12s ease,background .2s ease}
-.offbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #C64074,0 6px 12px rgba(226,85,140,.24),inset 0 2px 0 rgba(255,255,255,.45)}
-.offbtn .offtxt{position:relative;z-index:2;text-shadow:0 1px 2px rgba(150,25,75,.28)}
-.offbtn .fl{position:absolute;z-index:1;filter:drop-shadow(0 1px 1px rgba(150,30,75,.18))}
-.offbtn .fl1{top:5px;right:16px;width:24px;height:24px;transform:rotate(-10deg)}
-.offbtn .fl2{bottom:4px;left:62px;width:20px;height:20px;transform:rotate(16deg)}
-.offbtn .fl3{top:10px;left:52px;width:15px;height:15px;transform:rotate(22deg);opacity:.92}
-.offbtn .fl4{bottom:6px;right:56px;width:13px;height:13px;transform:rotate(-14deg);opacity:.9}
-.offbtn .fl5{top:50%;right:50%;width:15px;height:15px;transform:translate(66px,-13px) rotate(8deg);opacity:.95}
-.offbtn.on{background:linear-gradient(180deg,#E75F93 0%,#CE4079 50%,#B92F66 100%);
- box-shadow:0 3px 0 #94234F, 0 9px 16px rgba(200,60,115,.26), inset 0 4px 12px rgba(115,18,58,.30)}
-.offbtn.on .fl{opacity:.75}
-.offbtn.on:after{content:"";position:absolute;inset:0;border-radius:999px;box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.6);pointer-events:none}
-.offcheck{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;
- background:#fff;color:#D93F79;display:grid;place-items:center;z-index:3;box-shadow:0 2px 6px rgba(150,30,80,.28)}
-.offcheck svg{width:17px;height:17px}
-.offhint{text-align:center;font-size:12.5px;color:#B0839A;font-weight:700;margin-top:18px}
-.seg button{transition:background .18s ease,color .18s ease,border-color .18s ease}
-.item.tap{animation:offrow .4s ease-out}
-@keyframes offrow{0%{background:#FFF2F7;box-shadow:inset 0 0 0 2px #F9C6DA}100%{background:#fff;box-shadow:none}}
-.item.tap .seg button.on{animation:offseg .36s ease-out}
-@keyframes offseg{0%{transform:scale(1)}45%{transform:scale(.93)}100%{transform:scale(1)}}
-.item.tap .pts{animation:offpts .38s ease-out}
-@keyframes offpts{0%{opacity:0;transform:translateY(3px) scale(.9)}100%{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -359,8 +327,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v57';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.4';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v56';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.3';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -3286,88 +3254,9 @@ function accountList() {
   });
   return out;
 }
-/* ===== زرار «أوف»: صلوات اليوم كلها بدوسة واحدة، والدوسة التانية ترجّع زي الأول ===== */
-var OFF_FLOWERS = "<svg class=\"fl fl1\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"#fff\"><circle cx=\"12\" cy=\"5.6\" r=\"4.2\"/><circle cx=\"18.1\" cy=\"10\" r=\"4.2\"/><circle cx=\"15.8\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"8.2\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"5.9\" cy=\"10\" r=\"4.2\"/></g><circle cx=\"12\" cy=\"11.9\" r=\"3.1\" fill=\"#F7C948\"/></svg><svg class=\"fl fl2\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"#fff\"><circle cx=\"12\" cy=\"5.6\" r=\"4.2\"/><circle cx=\"18.1\" cy=\"10\" r=\"4.2\"/><circle cx=\"15.8\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"8.2\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"5.9\" cy=\"10\" r=\"4.2\"/></g><circle cx=\"12\" cy=\"11.9\" r=\"3.1\" fill=\"#F7C948\"/></svg><svg class=\"fl fl3\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"#fff\"><circle cx=\"12\" cy=\"5.6\" r=\"4.2\"/><circle cx=\"18.1\" cy=\"10\" r=\"4.2\"/><circle cx=\"15.8\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"8.2\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"5.9\" cy=\"10\" r=\"4.2\"/></g><circle cx=\"12\" cy=\"11.9\" r=\"3.1\" fill=\"#F7C948\"/></svg><svg class=\"fl fl4\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"#fff\"><circle cx=\"12\" cy=\"5.6\" r=\"4.2\"/><circle cx=\"18.1\" cy=\"10\" r=\"4.2\"/><circle cx=\"15.8\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"8.2\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"5.9\" cy=\"10\" r=\"4.2\"/></g><circle cx=\"12\" cy=\"11.9\" r=\"3.1\" fill=\"#F7C948\"/></svg><svg class=\"fl fl5\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g fill=\"#fff\"><circle cx=\"12\" cy=\"5.6\" r=\"4.2\"/><circle cx=\"18.1\" cy=\"10\" r=\"4.2\"/><circle cx=\"15.8\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"8.2\" cy=\"17.1\" r=\"4.2\"/><circle cx=\"5.9\" cy=\"10\" r=\"4.2\"/></g><circle cx=\"12\" cy=\"11.9\" r=\"3.1\" fill=\"#F7C948\"/></svg>";
-var OFF_CHECK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5 10 17.5 19 7\"/></svg>";
-function offCard() {
-  var d = getDay(session, dayKey());
-  var on = !!d.off;
-  return '<div class="offwrap">' +
-    '<button id="offbtn" class="offbtn' + (on ? ' on' : '') + '" onclick="pressOff()" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-    OFF_FLOWERS + (on ? '<span class="offcheck">' + OFF_CHECK + '</span>' : '') + '<span class="offtxt">أوف</span>' +
-    '</button>' +
-    '<div class="offhint">دوسة واحدة تكفي — والدوسة التانية ترجّع</div>' +
-    '</div>';
-}
-function bumpSticky(add) {
-  var a = document.getElementById('sbtoday');
-  var b = document.getElementById('sbmonth');
-  if (a) a.textContent = (Number(a.textContent) || 0) + add;
-  if (b) b.textContent = (Number(b.textContent) || 0) + add;
-}
-function pressOff() {
-  if (!session) return;
-  var d = getDay(session, dayKey());
-  var btn = document.getElementById('offbtn');
-  if (d.off) {
-    d.prayers = (d.offSnap && typeof d.offSnap === 'object') ? d.offSnap : {};
-    d.off = false;
-    delete d.offSnap;
-    saveDb();
-    render();
-    toast('رجعت زي الأول');
-    return;
-  }
-  if (btn && btn.dataset.busy === '1') return;
-  if (btn) {
-    btn.dataset.busy = '1';
-    btn.classList.add('on');
-    btn.setAttribute('aria-pressed', 'true');
-  }
-  var ids = activePrayers().map(function (p) { return p.id; });
-  var snap = {};
-  if (d.prayers && typeof d.prayers === 'object') {
-    for (var k in d.prayers) {
-      if (Object.prototype.hasOwnProperty.call(d.prayers, k)) snap[k] = d.prayers[k];
-    }
-  }
-  var step = 320;
-  ids.forEach(function (id, i) {
-    setTimeout(function () {
-      if (!d.prayers || typeof d.prayers !== 'object') d.prayers = {};
-      d.prayers[id] = 'start';
-      var row = document.getElementById('pr-' + id);
-      if (row) {
-        var pts = document.getElementById('prp-' + id);
-        if (pts) pts.textContent = '+' + pStart(id);
-        var b1 = row.querySelector('.seg button');
-        if (b1) b1.classList.add('on');
-        row.classList.add('tap');
-        setTimeout(function () { row.classList.remove('tap'); }, 380);
-      }
-      bumpSticky(pStart(id));
-    }, 150 + i * step);
-  });
-  setTimeout(function () {
-    d.off = true;
-    d.offSnap = snap;
-    saveDb();
-    if (btn) {
-      btn.dataset.busy = '0';
-      if (!btn.querySelector('.offcheck')) {
-        var sp = document.createElement('span');
-        sp.className = 'offcheck';
-        sp.innerHTML = OFF_CHECK;
-        btn.appendChild(sp);
-      }
-    }
-  }, 150 + ids.length * step + 80);
-}
-/* ===== نهاية زرار أوف ===== */
 function setPrayer(pid, kind) {
   var d = getDay(session, dayKey());
   if (!d.prayers || typeof d.prayers !== 'object') d.prayers = {};
-  if (d.off) { d.off = false; delete d.offSnap; }
   d.prayers[pid] = d.prayers[pid] === kind ? null : kind;
   revealTotal = false;
   saveDb();
@@ -3625,7 +3514,7 @@ function viewMe() {
     var v = (d.prayers || {})[pr.id];
     var ps = pStart(pr.id),
       pe = pEnd(pr.id);
-    return '<div class="item" id="pr-' + pr.id + '">' + '<div class="between"><div class="name">' + pr.name + (pr.id === 'fajr' ? ' <span class="chip t" style="font-size:11px;padding:3px 8px">ضعف النقط</span>' : '') + (pt[pr.id] ? ' <span class="chip" style="font-size:11px;padding:3px 8px">' + ptFmt(pt[pr.id]) + '</span>' : '') + '</div>' + '<div class="pts" id="prp-' + pr.id + '">' + (v ? '+' + (v === 'start' ? ps : pe) : '') + '</div></div>' + '<div class="seg">' + '<button class="' + (v === 'start' ? 'on' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'start\')">أول الوقت<span>+' + ps + '</span></button>' + '<button class="' + (v === 'end' ? 'on warm' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'end\')">' + (pr.id === 'fajr' ? 'قبل الشروق' : 'آخر الوقت') + '<span>+' + pe + '</span></button>' + '</div>' + '</div>';
+    return '<div class="item">' + '<div class="between"><div class="name">' + pr.name + (pr.id === 'fajr' ? ' <span class="chip t" style="font-size:11px;padding:3px 8px">ضعف النقط</span>' : '') + (pt[pr.id] ? ' <span class="chip" style="font-size:11px;padding:3px 8px">' + ptFmt(pt[pr.id]) + '</span>' : '') + '</div>' + (v ? '<div class="pts">+' + (v === 'start' ? ps : pe) + '</div>' : '') + '</div>' + '<div class="seg">' + '<button class="' + (v === 'start' ? 'on' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'start\')">أول الوقت<span>+' + ps + '</span></button>' + '<button class="' + (v === 'end' ? 'on warm' : '') + '" onclick="setPrayer(\'' + pr.id + '\',\'end\')">' + (pr.id === 'fajr' ? 'قبل الشروق' : 'آخر الوقت') + '<span>+' + pe + '</span></button>' + '</div>' + '</div>';
   }).join('');
   var heldItems = workItems().filter(function (a) {
     return d.approvals && d.approvals[a.id] === 'pending';
@@ -3673,7 +3562,7 @@ function viewMe() {
     return '<div class="item between">' + '<div><div class="name">' + w.name + '</div><div class="sub">' + sub + '</div></div>' + '<button class="checkbtn ' + cls + '" onclick="toggleChore(\'' + w.id + '\')">' + btn + '</button>' + '</div>';
   }).join('');
   h('<div class="screen">' + '<div class="top">' + '<div class="who">' + ava(m) + '<div><h2>' + m.name + '</h2><div class="tiny muted">' + prettyDate() + '</div></div></div>' + '<button class="iconbtn" title="خروج" onclick="logout()">' + IC.out + '</button>' + '</div>' + /* شريط ثابت تحت الاسم: مجموع النهاردة ومجموع الشهر، بيفضل متعلق وهو بينزل */
-  '<div class="stickybar">' + '<div class="sbi"><span class="sbl">النهاردة</span><b id="sbtoday" style="color:' + m.tone + '">' + today + '</b></div>' + '<div class="sbi"><span class="sbl">الشهر</span><b id="sbmonth">' + month + '</b></div>' + '</div>' + installCard() + linkPrayerCard() + gateCardHtml() + '<div class="card" style="display:flex;gap:11px;align-items:center;background:#FFFDF8">' + '<div class="ava" style="background:#FFF1D6;color:#C9962B;width:40px;height:40px;border-radius:13px">' + IC.list + '</div>' + '<div><div style="font-weight:800">بنود النهاردة</div>' + '<div class="tiny muted">سجّل اللي عملته، والمجموع هيظهرلك تحت في الآخر.</div></div>' + '</div>' + reqCard + '<div class="row" style="margin:14px 0 10px"><h3>الصلوات</h3>' + (s.fajrCounts ? '' : '<span class="chip t" style="font-size:12px;padding:4px 10px">من غير الفجر</span>') + '</div>' + '<div class="between" style="margin:-6px 0 10px"><div class="tiny muted">مواعيد الصلاة في ' + esc(ptPlace().name) + ' النهاردة</div><button class="btn sm ghost" style="width:auto;padding:5px 10px;font-size:12px" onclick="go(\'prayers\')">المواقيت</button></div>' + offCard() + '<div class="list">' + prayers + '</div>' + '<h3 style="margin:18px 0 10px">القرآن</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صفحات النهاردة</div>' + '<div class="sub">الصفحة = ' + s.quranPerPage + ' نقطة · أقصى ' + s.quranMax + ' نقطة في اليوم (' + quranMaxPages + ' صفحة)</div></div>' + '<div class="pts">+' + quranPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpQuran(-1)">−</button>' + '<div class="val">' + (d.quran || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpQuran(1)">+</button>' + '</div>' + '</div>' + '<div class="item">' + '<div class="between"><div><div class="name">ورد حفظ ومراجعة</div>' + '<div class="sub">الصفحة = ' + s.wardPerPage + ' نقط · أقصى ' + s.wardMax + ' نقطة في اليوم (' + wardMaxPages + ' صفحات)</div></div>' + '<div class="pts">+' + wardPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpWard(-1)">−</button>' + '<div class="val">' + (d.ward || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpWard(1)">+</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">الصدقة</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صدقة النهاردة</div>' + '<div class="sub">الجنيه = ' + s.sadaqaPerPound + ' نقطة</div></div>' + '<div class="pts">+' + (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0) + '</div></div>' + '<div class="step">' + '<button onclick="bumpSadaqa(-1)">−</button>' + '<div class="val">' + (d.sadaqa || 0) + '<small>جنيه</small></div>' + '<button onclick="bumpSadaqa(1)">+</button>' + '<button onclick="bumpSadaqa(5)" style="width:auto;padding:0 14px;font-size:16px">+5</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">شغل البيت</h3>' + '<div class="list">' + work + '</div>' + '<div style="margin-top:20px">' + (revealTotal ? '<div class="hero">' + '<div class="between" style="align-items:flex-start">' + '<div><div class="lbl">مجموع النهاردة</div><div class="num">' + today + '</div></div>' + '<div class="pill">الشهر: ' + month + '</div>' + '</div>' + prizeMeters(session) + '<button class="btn plain" style="margin-top:2px" onclick="hideTotal()">اقفل المجموع</button>' : '<button class="btn" onclick="showTotal()">خلصت، اعرض مجموع النهاردة</button>') + '</div>' + '<div style="height:8px"></div>' + navBar('me') + '</div>');
+  '<div class="stickybar">' + '<div class="sbi"><span class="sbl">النهاردة</span><b style="color:' + m.tone + '">' + today + '</b></div>' + '<div class="sbi"><span class="sbl">الشهر</span><b>' + month + '</b></div>' + '</div>' + installCard() + linkPrayerCard() + gateCardHtml() + '<div class="card" style="display:flex;gap:11px;align-items:center;background:#FFFDF8">' + '<div class="ava" style="background:#FFF1D6;color:#C9962B;width:40px;height:40px;border-radius:13px">' + IC.list + '</div>' + '<div><div style="font-weight:800">بنود النهاردة</div>' + '<div class="tiny muted">سجّل اللي عملته، والمجموع هيظهرلك تحت في الآخر.</div></div>' + '</div>' + reqCard + '<div class="row" style="margin:14px 0 10px"><h3>الصلوات</h3>' + (s.fajrCounts ? '' : '<span class="chip t" style="font-size:12px;padding:4px 10px">من غير الفجر</span>') + '</div>' + '<div class="between" style="margin:-6px 0 10px"><div class="tiny muted">مواعيد الصلاة في ' + esc(ptPlace().name) + ' النهاردة</div><button class="btn sm ghost" style="width:auto;padding:5px 10px;font-size:12px" onclick="go(\'prayers\')">المواقيت</button></div>' + '<div class="list">' + prayers + '</div>' + '<h3 style="margin:18px 0 10px">القرآن</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صفحات النهاردة</div>' + '<div class="sub">الصفحة = ' + s.quranPerPage + ' نقطة · أقصى ' + s.quranMax + ' نقطة في اليوم (' + quranMaxPages + ' صفحة)</div></div>' + '<div class="pts">+' + quranPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpQuran(-1)">−</button>' + '<div class="val">' + (d.quran || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpQuran(1)">+</button>' + '</div>' + '</div>' + '<div class="item">' + '<div class="between"><div><div class="name">ورد حفظ ومراجعة</div>' + '<div class="sub">الصفحة = ' + s.wardPerPage + ' نقط · أقصى ' + s.wardMax + ' نقطة في اليوم (' + wardMaxPages + ' صفحات)</div></div>' + '<div class="pts">+' + wardPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpWard(-1)">−</button>' + '<div class="val">' + (d.ward || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpWard(1)">+</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">الصدقة</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صدقة النهاردة</div>' + '<div class="sub">الجنيه = ' + s.sadaqaPerPound + ' نقطة</div></div>' + '<div class="pts">+' + (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0) + '</div></div>' + '<div class="step">' + '<button onclick="bumpSadaqa(-1)">−</button>' + '<div class="val">' + (d.sadaqa || 0) + '<small>جنيه</small></div>' + '<button onclick="bumpSadaqa(1)">+</button>' + '<button onclick="bumpSadaqa(5)" style="width:auto;padding:0 14px;font-size:16px">+5</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">شغل البيت</h3>' + '<div class="list">' + work + '</div>' + '<div style="margin-top:20px">' + (revealTotal ? '<div class="hero">' + '<div class="between" style="align-items:flex-start">' + '<div><div class="lbl">مجموع النهاردة</div><div class="num">' + today + '</div></div>' + '<div class="pill">الشهر: ' + month + '</div>' + '</div>' + prizeMeters(session) + '<button class="btn plain" style="margin-top:2px" onclick="hideTotal()">اقفل المجموع</button>' : '<button class="btn" onclick="showTotal()">خلصت، اعرض مجموع النهاردة</button>') + '</div>' + '<div style="height:8px"></div>' + navBar('me') + '</div>');
 }
 
 /* ====================== شاشة العيلة ====================== */
