@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v60';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.4.1';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v61';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.5';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -510,7 +510,8 @@ function freshDb() {
     settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
     emails: {},
     requests: [],
-    logs: {}
+    logs: {},
+    backdate: {}
   };
 }
 function loadDb() {
@@ -599,11 +600,13 @@ function cloudPush() {
           tone: m.tone || '',
           bg: m.bg || '',
           logs: db.logs[m.id] || null,
+          backdate: (db.backdate && Array.isArray(db.backdate[m.id])) ? db.backdate[m.id] : [],
           updatedAt: stamp
         }, { merge: true });
       } else {
         batch.set(cloud.members.doc(m.id), {
           logs: db.logs[m.id] || null,
+          backdate: (db.backdate && Array.isArray(db.backdate[m.id])) ? db.backdate[m.id] : [],
           updatedAt: stamp
         }, { merge: true });
       }
@@ -622,15 +625,17 @@ function cloudMaybeRender() {
   try { render(); } catch (e) {}
 }
 function cloudApplyMembers(snap) {
-  var acc = {}, logs = {}, any = false;
+  var acc = {}, logs = {}, bd = {}, bdAny = false, any = false;
   snap.forEach(function (d) {
     var v = d.data() || {};
     if (v.account) { acc[d.id] = v.account; any = true; }
     if (v.logs) { logs[d.id] = v.logs; any = true; }
+    if (Array.isArray(v.backdate)) { bd[d.id] = v.backdate; bdAny = true; }
   });
   if (!any) return false;
   db.accounts = acc;
   db.logs = logs;
+  if (bdAny) db.backdate = bd;
   if (healOff(db)) { try { saveDb(); } catch (e) {} }
   return true;
 }
@@ -824,6 +829,7 @@ function numOr(v, dflt) {
 function migrate(d) {
   d.emails = d.emails || {};
   d.requests = d.requests || [];
+  d.backdate = (d.backdate && typeof d.backdate === 'object' && !Array.isArray(d.backdate)) ? d.backdate : {};
   d.settings = d.settings || {};
   var s = d.settings;
   var D = DEFAULT_SETTINGS;
@@ -1686,6 +1692,7 @@ var IC = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>',
   wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V6.5a1.6 1.6 0 0 1 3.2 0V11"/><path d="M10.2 11V5.2a1.6 1.6 0 0 1 3.2 0V11"/><path d="M13.4 11.2V6.6a1.6 1.6 0 0 1 3.2 0v6.9c0 4-2.4 6.5-6 6.5-2.4 0-3.7-1-4.9-2.8L3.6 14c-.7-1 .3-2.2 1.4-1.7l2 1"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5h11M9.5 12h11M9.5 17.5h11"/><path d="M4 6.2l1.2 1.2L7.4 5M4 11.7l1.2 1.2 2.2-2.4M4 17.2l1.2 1.2 2.2-2.4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.4V12l3.1 1.9"/></svg>',
   medal: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.7l6.1-.9z"/></svg>'
 };
 /* الإعدادات للمسؤول والأدمن: ده إخفاء في الواجهة، مش حماية أمنية */
@@ -1693,8 +1700,8 @@ function isAdmin() {
   return !!session && adminIds().indexOf(session) >= 0;
 }
 function navBar(active) {
-  var pend = isAdmin() ? (pendingJoins().length + pendingRequests().length) : 0;
-  return '<div class="nav">' + '<button class="' + (active === 'me' ? 'on' : '') + '" onclick="go(\'me\')"><b>' + IC.home + '</b>أنا</button>' + '<button class="' + (active === 'family' ? 'on' : '') + '" onclick="go(\'family\')"><b>' + IC.people + '</b>العيلة</button>' + (isAdmin() ? '<button class="' + (active === 'requests' ? 'on' : '') + '" onclick="go(\'requests\')"><b>' + IC.list + '</b>متابعة' + (pend ? '<span class="navdot">' + pend + '</span>' : '') + '</button>' : '') + (isAppAdmin() ? '<button class="' + ((active === 'gateadmin' || active === 'adminhome') ? 'on' : '') + '" onclick="go(\'adminhome\')"><b>' + IC.lock + '</b>الإدارة' + (gatePendingCount() ? '<span class="navdot">' + gatePendingCount() + '</span>' : '') + '</button>' : '') + (isAdmin() ? '<button class="' + (active === 'settings' ? 'on' : '') + '" onclick="go(\'settings\')"><b>' + IC.gear + '</b>الإعدادات</button>' : '') + '</div>';
+  var pend = (isAdmin() || isAppAdmin()) ? (pendingJoins().length + pendingRequests().length + backdatePendingCount()) : 0;
+  return '<div class="nav">' + '<button class="' + (active === 'me' ? 'on' : '') + '" onclick="go(\'me\')"><b>' + IC.home + '</b>أنا</button>' + '<button class="' + (active === 'family' ? 'on' : '') + '" onclick="go(\'family\')"><b>' + IC.people + '</b>العيلة</button>' + ((isAdmin() || isAppAdmin()) ? '<button class="' + (active === 'requests' ? 'on' : '') + '" onclick="go(\'requests\')"><b>' + IC.list + '</b>متابعة' + (pend ? '<span class="navdot">' + pend + '</span>' : '') + '</button>' : '') + (isAppAdmin() ? '<button class="' + ((active === 'gateadmin' || active === 'adminhome') ? 'on' : '') + '" onclick="go(\'adminhome\')"><b>' + IC.lock + '</b>الإدارة' + (gatePendingCount() ? '<span class="navdot">' + gatePendingCount() + '</span>' : '') + '</button>' : '') + (isAdmin() ? '<button class="' + (active === 'settings' ? 'on' : '') + '" onclick="go(\'settings\')"><b>' + IC.gear + '</b>الإعدادات</button>' : '') + '</div>';
 }
 function go(name) {
   if (name === 'me' && !session) name = 'welcome';
@@ -2841,8 +2848,8 @@ function askNotify() {
   }
 }
 function totalPending() {
-  if (!session || !isAdmin()) return 0;
-  return pendingJoins().length + pendingRequests().length;
+  if (!session || (!isAdmin() && !isAppAdmin())) return 0;
+  return pendingJoins().length + pendingRequests().length + backdatePendingCount();
 }
 function notifyNewRequests(diff) {
   try {
@@ -3206,7 +3213,7 @@ function viewReport() {
 }
 
 function viewRequests() {
-  if (!isAdmin()) {
+  if (!isAdmin() && !isAppAdmin()) {
     view = {
       name: 'me'
     };
@@ -3224,6 +3231,7 @@ function viewRequests() {
     }).join('');
     return '<div class="card" style="margin-bottom:12px">' + '<div class="between" style="margin-bottom:4px">' + '<div class="row">' + ava(g.m, 'sm') + '<div><div style="font-weight:800">' + g.m.name + '</div><div class="tiny muted">طلب ' + countWord(g.items.length) + ' النهاردة · +' + g.total + ' نقطة</div></div></div>' + '<button class="btn sm" style="width:auto;padding:9px 14px" onclick="approveMemberToday(\'' + g.m.id + '\')">موافقة على الكل</button>' + '</div>' + rows + '</div>';
   }).join('') : '<div class="card"><div class="tiny muted">مفيش طلبات نقط دلوقتي.</div></div>';
+  var bdHtml = backdateAdminHtml();
   var mine = workItems().filter(function (w) {
     var d = (db.logs[session] || {})[dayKey()] || {};
     return (d.approvals || {})[w.id] === 'approved';
@@ -3243,7 +3251,7 @@ function viewRequests() {
   var mineHtml = mine.length ? '<div class="card" style="background:#F3F7FC;border:1px solid #DCE6F1"><div style="font-weight:800;margin-bottom:6px">بنودك النهاردة (بتتقبل على طول)</div>' + mine.map(function (w) {
     return '<div class="between" style="padding:6px 0"><span style="font-size:14px">' + w.name + '</span><span style="font-weight:800;color:#2F9E8F">+' + w.points + ' ✓</span></div>';
   }).join('') + '</div>' : '';
-  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.list + '</div><div><h2>متابعة</h2><div class="tiny muted">طلبات التسجيل وطلبات البنود</div></div></div></div>' + (joins.length ? '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات التسجيل</h3><span class="chip">' + joins.length + '</span></div>' + joinHtml + '</div>' : '') + '<h3 style="margin:6px 4px 10px">طلبات مستنية موافقتك</h3>' + groupsHtml + '<h3 style="margin:16px 4px 8px">متابعة الشهور</h3>' + monthBoardHtml() + reportsHtml + prizeHtml + mineHtml + navBar('requests') + '</div>');
+  h('<div class="screen">' + '<div class="top"><div class="who"><div class="ava" style="background:#E3EEF8;color:#2E6FA8">' + IC.list + '</div><div><h2>متابعة</h2><div class="tiny muted">طلبات التسجيل وطلبات البنود</div></div></div></div>' + (joins.length ? '<div class="card"><div class="between" style="margin-bottom:4px"><h3>طلبات التسجيل</h3><span class="chip">' + joins.length + '</span></div>' + joinHtml + '</div>' : '') + '<h3 style="margin:6px 4px 10px">طلبات مستنية موافقتك</h3>' + groupsHtml + bdHtml + '<h3 style="margin:16px 4px 8px">متابعة الشهور</h3>' + monthBoardHtml() + reportsHtml + prizeHtml + mineHtml + navBar('requests') + '</div>');
 }
 function startGate() {
   if (session) {
@@ -3427,6 +3435,175 @@ function healOff(dbx) {
   return changed;
 }
 /* ===== نهاية زرار أوف ===== */
+/* ===== طلب إضافة صلاة أو بند بتاريخ سابق (أمس / قبل أمس) ===== */
+var BD = { kind: 'prayer', day: '', item: '', note: '' };
+function dayKeyBack(n) {
+  var d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - n);
+  return dayKey(d);
+}
+function backdateList(mid) {
+  db.backdate = (db.backdate && typeof db.backdate === 'object' && !Array.isArray(db.backdate)) ? db.backdate : {};
+  if (!Array.isArray(db.backdate[mid])) db.backdate[mid] = [];
+  return db.backdate[mid];
+}
+function backdateItems(kind) {
+  if (kind === 'chore') {
+    return (db.settings.chores || []).map(function (c) { return { id: c.id, name: c.name, points: Number(c.points) || 0 }; });
+  }
+  return activePrayers().map(function (p) { return { id: p.id, name: p.name, points: pStart(p.id) }; });
+}
+function backdateDateLabel(k) {
+  if (k === dayKeyBack(1)) return 'أمس';
+  if (k === dayKeyBack(2)) return 'قبل أمس';
+  return k;
+}
+function backdateItemLine(r) {
+  return (r.kind === 'chore' ? 'بند: ' : 'صلاة ') + (r.itemName || '') + ' · ' + backdateDateLabel(r.dateKey);
+}
+function backdatePendingList() {
+  var out = [];
+  (MEMBERS || []).forEach(function (m) {
+    backdateList(m.id).forEach(function (r) { if (r && r.status === 'pending') out.push({ m: m, r: r }); });
+  });
+  out.sort(function (a, b) { return String(a.r.createdAt || '').localeCompare(String(b.r.createdAt || '')); });
+  return out;
+}
+function backdatePendingCount() {
+  return backdatePendingList().length;
+}
+function canDecideBackdate() {
+  return isAdmin() || isAppAdmin();
+}
+function openBackdate() {
+  BD = { kind: 'prayer', day: dayKeyBack(1), item: '', note: '' };
+  go('backdate');
+}
+function bdKind(k) { BD.kind = k; BD.item = ''; render(); }
+function bdDay(k) { BD.day = k; render(); }
+function bdItem(id) { BD.item = (BD.item === id ? '' : id); render(); }
+function backdateCard() {
+  if (!session) return '';
+  var mine = backdateList(session);
+  var pend = mine.filter(function (r) { return r && r.status === 'pending'; }).length;
+  var done = mine.filter(function (r) { return r && r.status !== 'pending'; });
+  var last = done.length ? done[done.length - 1] : null;
+  var line = pend ? (pend === 1 ? 'عندك طلب معلّق مستني الموافقة' : 'عندك ' + pend + ' طلبات معلّقة') : 'اطلب إضافة صلاة أو بند فاتك — بيوصل للمسؤول.';
+  return '<div class="card" style="margin-top:12px;border:2px solid #F3D79A">' +
+    '<div class="row" style="gap:11px">' +
+    '<div class="ava" style="background:#FDE7EF;color:#C0376B;width:40px;height:40px;border-radius:13px">' + IC.clock + '</div>' +
+    '<div style="flex:1"><div style="font-weight:800">حاجة فاتت عليك؟</div><div class="tiny muted">' + line + '</div></div>' +
+    '</div>' +
+    (last ? '<div class="tiny muted" style="margin-top:8px">آخر طلب: ' + backdateItemLine(last) + ' — ' + (last.status === 'approved' ? 'اتوافق ✓' : 'اترفض') + '</div>' : '') +
+    '<button class="btn sm" style="width:auto;padding:9px 16px;margin-top:10px;font-size:13.5px" onclick="openBackdate()">اطلب بتاريخ سابق</button>' +
+    '</div>';
+}
+function viewBackdate() {
+  if (!session) { view = { name: 'welcome' }; render(); return; }
+  if (!BD.day) BD.day = dayKeyBack(1);
+  var items = backdateItems(BD.kind);
+  var rows = items.map(function (it) {
+    var on = BD.item === it.id;
+    return '<div class="item" onclick="bdItem(\'' + it.id + '\')" style="cursor:pointer' + (on ? ';box-shadow:inset 0 0 0 2px #2E6FA8;background:#F4F9FF' : '') + '">' +
+      '<div class="between"><div><div class="name">' + it.name + '</div></div>' +
+      '<div class="row" style="gap:8px"><div class="pts">+' + it.points + '</div>' + (on ? '<span style="color:#2E6FA8;font-weight:800">✓</span>' : '') + '</div></div></div>';
+  }).join('');
+  var mine = backdateList(session).filter(function (r) { return r && r.status !== 'rejected'; }).slice(-3).reverse();
+  var hist = mine.length ? '<h3 style="margin:18px 4px 8px">طلباتك</h3><div class="list">' + mine.map(function (r) {
+    return '<div class="item"><div class="between"><div><div class="name">' + backdateItemLine(r) + '</div><div class="sub">' +
+      (r.status === 'pending' ? 'معلّق — مستني الموافقة' : 'اتوافق ✓') + '</div></div><div class="pts">+' + (Number(r.points) || 0) + '</div></div></div>';
+  }).join('') + '</div>' : '';
+  h('<div class="screen">' +
+    '<div class="top"><div class="who"><div class="ava" style="background:#FDE7EF;color:#C0376B">' + IC.clock + '</div>' +
+    '<div><h2>طلب بتاريخ سابق</h2><div class="tiny muted">بيوصل للمسؤول مع باقي الطلبات</div></div></div>' +
+    '<button class="iconbtn" onclick="go(\'me\')">' + IC.out + '</button></div>' +
+    '<h3 style="margin:2px 4px 6px">النوع</h3>' +
+    '<div class="seg"><button class="' + (BD.kind === 'prayer' ? 'on' : '') + '" onclick="bdKind(\'prayer\')">صلاة</button>' +
+    '<button class="' + (BD.kind === 'chore' ? 'on' : '') + '" onclick="bdKind(\'chore\')">بند</button></div>' +
+    '<h3 style="margin:16px 4px 6px">التاريخ</h3>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+    '<button class="btn sm ' + (BD.day === dayKeyBack(1) ? '' : 'ghost') + '" style="width:auto;padding:9px 16px" onclick="bdDay(\'' + dayKeyBack(1) + '\')">أمس</button>' +
+    '<button class="btn sm ' + (BD.day === dayKeyBack(2) ? '' : 'ghost') + '" style="width:auto;padding:9px 16px" onclick="bdDay(\'' + dayKeyBack(2) + '\')">قبل أمس</button>' +
+    '</div>' +
+    '<h3 style="margin:16px 4px 6px">' + (BD.kind === 'chore' ? 'البند' : 'الصلاة') + '</h3>' +
+    '<div class="list">' + rows + '</div>' +
+    '<h3 style="margin:16px 4px 6px">ملاحظة (اختياري)</h3>' +
+    '<div class="card"><input id="bdnote" type="text" maxlength="120" value="' + esc(BD.note || '') + '" placeholder="مثال: صليتها ونسيت أسجلها" style="width:100%;border:0;background:transparent;font-family:inherit;font-size:15px;color:var(--ink);outline:none"></div>' +
+    '<div class="tiny muted" style="margin:10px 4px 0">الطلب مش بيتحسب غير لما المسؤول يوافق، والنقط بتنزل على يوم التاريخ اللي اخترته.</div>' +
+    '<button class="btn" style="margin-top:14px" onclick="submitBackdate()">ابعت الطلب للمسؤول</button>' +
+    hist +
+    '<div style="height:10px"></div>' + navBar('me') + '</div>');
+}
+function submitBackdate() {
+  if (!session) return;
+  var el = document.getElementById('bdnote');
+  var note = el ? String(el.value || '').trim().slice(0, 120) : '';
+  var day = BD.day || dayKeyBack(1);
+  var kind = BD.kind === 'chore' ? 'chore' : 'prayer';
+  var it = backdateItems(kind).filter(function (x) { return x.id === BD.item; })[0];
+  if (!it) { toast(kind === 'chore' ? 'اختار البند الأول' : 'اختار الصلاة الأول'); return; }
+  var list = backdateList(session);
+  var dup = list.filter(function (r) {
+    return r && r.dateKey === day && r.kind === kind && r.itemId === it.id && r.status !== 'rejected';
+  })[0];
+  if (dup) { toast(dup.status === 'approved' ? 'العنصر ده متسجل خلاص' : 'عندك طلب معلّق لنفس الحاجة'); return; }
+  list.push({
+    id: 'b' + Date.now(),
+    kind: kind,
+    itemId: it.id,
+    itemName: it.name,
+    points: Number(it.points) || 0,
+    dateKey: day,
+    note: note,
+    status: 'pending',
+    createdAt: new Date().toISOString()
+  });
+  BD = { kind: 'prayer', day: dayKeyBack(1), item: '', note: '' };
+  saveDb();
+  go('me');
+  toast('اتبعت طلبك للمسؤول');
+}
+function backdateAdminHtml() {
+  var bd = backdatePendingList();
+  if (!bd.length) return '<div class="sechead">طلبات بتاريخ سابق</div><div class="card"><div class="tiny muted">مفيش طلبات بتاريخ سابق دلوقتي.</div></div>';
+  return '<div class="sechead">طلبات بتاريخ سابق <span class="chip">' + bd.length + '</span></div>' + bd.map(function (x) {
+    var r = x.r;
+    return '<div class="card" style="margin-bottom:12px;border:2px solid #F3D79A"><div class="between">' +
+      '<div class="row">' + ava(x.m, 'sm') + '<div><div style="font-weight:800">' + x.m.name + ' · ' + (r.kind === 'chore' ? 'بند' : 'صلاة') + ' ' + (r.itemName || '') + '</div>' +
+      '<div class="tiny muted">' + backdateDateLabel(r.dateKey) + (r.note ? ' · «' + esc(r.note) + '»' : '') + '</div></div></div>' +
+      '<div class="row" style="gap:8px"><span style="font-weight:800;color:#2F9E8F">+' + (Number(r.points) || 0) + '</span>' +
+      '<button class="tick yes" onclick="decideBackdate(\'' + x.m.id + '\',\'' + r.id + '\',true)">✓</button>' +
+      '<button class="tick no" onclick="decideBackdate(\'' + x.m.id + '\',\'' + r.id + '\',false)">✕</button></div>' +
+      '</div></div>';
+  }).join('');
+}
+function decideBackdate(mid, rid, ok) {
+  if (!canDecideBackdate()) { toast('الموافقة للمسؤول بس'); return; }
+  var list = backdateList(mid), req = null;
+  list.forEach(function (r) { if (r && r.id === rid) req = r; });
+  if (!req || req.status !== 'pending') return;
+  if (ok) {
+    var d = getDay(mid, req.dateKey);
+    if (req.kind === 'chore') {
+      d.approvals = d.approvals || {};
+      d.approvals[req.itemId] = 'approved';
+    } else {
+      d.prayers = d.prayers || {};
+      if (!d.prayers[req.itemId]) d.prayers[req.itemId] = 'start';
+      if (offMarked(d, req.itemId)) offSet(d, req.itemId, false);
+    }
+  }
+  req.status = ok ? 'approved' : 'rejected';
+  req.decidedAt = new Date().toISOString();
+  req.decidedBy = session;
+  touchMember(mid);
+  saveDb();
+  render();
+  toast(ok ? 'اتوافق على الطلب ✓' : 'اترفض الطلب');
+}
+/* ===== نهاية طلب بتاريخ سابق ===== */
+
 function setPrayer(pid, kind) {
   var d = getDay(session, dayKey());
   if (!d.prayers || typeof d.prayers !== 'object') d.prayers = {};
@@ -3711,7 +3888,7 @@ function viewMe() {
   var wardMaxPages = Math.ceil((Number(s.wardMax) || 0) / (Number(s.wardPerPage) || 1));
   var myApprovals = isAdmin() ? approvalItems() : [];
   var reqs = pendingRequests();
-  var reqTotal = isAdmin() ? pendingRequests().length : 0;
+  var reqTotal = (isAdmin() || isAppAdmin()) ? (pendingRequests().length + backdatePendingCount()) : 0;
   var reqCard = !reqTotal ? '' : '<div class="card" style="margin-top:14px;border:2px solid #F3D79A">' + '<div class="between">' + '<div><div style="font-weight:800">' + reqTotal + ' طلب مستني موافقتك</div>' + '<div class="tiny muted">من ' + pendingByMember().map(function (g) {
     return g.m.name + ' (' + g.items.length + ')';
   }).join(' · ') + '</div></div>' + '<button class="btn sm" style="width:auto;padding:10px 16px" onclick="go(\'requests\')">متابعة</button>' + '</div>' + '</div>';
@@ -3738,7 +3915,7 @@ function viewMe() {
     return '<div class="item between">' + '<div><div class="name">' + w.name + '</div><div class="sub">' + sub + '</div></div>' + '<button class="checkbtn ' + cls + '" onclick="toggleChore(\'' + w.id + '\')">' + btn + '</button>' + '</div>';
   }).join('');
   h('<div class="screen">' + '<div class="top">' + '<div class="who">' + ava(m) + '<div><h2>' + m.name + '</h2><div class="tiny muted">' + prettyDate() + '</div></div></div>' + '<button class="iconbtn" title="خروج" onclick="logout()">' + IC.out + '</button>' + '</div>' + /* شريط ثابت تحت الاسم: مجموع النهاردة ومجموع الشهر، بيفضل متعلق وهو بينزل */
-  '<div class="stickybar">' + '<div class="sbi"><span class="sbl">النهاردة</span><b id="sbtoday" style="color:' + m.tone + '">' + today + '</b></div>' + '<div class="sbi"><span class="sbl">الشهر</span><b id="sbmonth">' + month + '</b></div>' + '</div>' + installCard() + linkPrayerCard() + gateCardHtml() + '<div class="card" style="display:flex;gap:11px;align-items:center;background:#FFFDF8">' + '<div class="ava" style="background:#FFF1D6;color:#C9962B;width:40px;height:40px;border-radius:13px">' + IC.list + '</div>' + '<div><div style="font-weight:800">بنود النهاردة</div>' + '<div class="tiny muted">سجّل اللي عملته، والمجموع هيظهرلك تحت في الآخر.</div></div>' + '</div>' + reqCard + '<div class="row" style="margin:14px 0 10px"><h3>الصلوات</h3>' + (s.fajrCounts ? '' : '<span class="chip t" style="font-size:12px;padding:4px 10px">من غير الفجر</span>') + '</div>' + '<div class="between" style="margin:-6px 0 10px"><div class="tiny muted">مواعيد الصلاة في ' + esc(ptPlace().name) + ' النهاردة</div><button class="btn sm ghost" style="width:auto;padding:5px 10px;font-size:12px" onclick="go(\'prayers\')">المواقيت</button></div>' + offRow() + '<div class="list">' + prayers + '</div>' + '<h3 style="margin:18px 0 10px">القرآن</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صفحات النهاردة</div>' + '<div class="sub">الصفحة = ' + s.quranPerPage + ' نقطة · أقصى ' + s.quranMax + ' نقطة في اليوم (' + quranMaxPages + ' صفحة)</div></div>' + '<div class="pts">+' + quranPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpQuran(-1)">−</button>' + '<div class="val">' + (d.quran || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpQuran(1)">+</button>' + '</div>' + '</div>' + '<div class="item">' + '<div class="between"><div><div class="name">ورد حفظ ومراجعة</div>' + '<div class="sub">الصفحة = ' + s.wardPerPage + ' نقط · أقصى ' + s.wardMax + ' نقطة في اليوم (' + wardMaxPages + ' صفحات)</div></div>' + '<div class="pts">+' + wardPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpWard(-1)">−</button>' + '<div class="val">' + (d.ward || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpWard(1)">+</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">الصدقة</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صدقة النهاردة</div>' + '<div class="sub">الجنيه = ' + s.sadaqaPerPound + ' نقطة</div></div>' + '<div class="pts">+' + (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0) + '</div></div>' + '<div class="step">' + '<button onclick="bumpSadaqa(-1)">−</button>' + '<div class="val">' + (d.sadaqa || 0) + '<small>جنيه</small></div>' + '<button onclick="bumpSadaqa(1)">+</button>' + '<button onclick="bumpSadaqa(5)" style="width:auto;padding:0 14px;font-size:16px">+5</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">شغل البيت</h3>' + '<div class="list">' + work + '</div>' + '<div style="margin-top:20px">' + (revealTotal ? '<div class="hero">' + '<div class="between" style="align-items:flex-start">' + '<div><div class="lbl">مجموع النهاردة</div><div class="num">' + today + '</div></div>' + '<div class="pill">الشهر: ' + month + '</div>' + '</div>' + prizeMeters(session) + '<button class="btn plain" style="margin-top:2px" onclick="hideTotal()">اقفل المجموع</button>' : '<button class="btn" onclick="showTotal()">خلصت، اعرض مجموع النهاردة</button>') + '</div>' + '<div style="height:8px"></div>' + navBar('me') + '</div>');
+  '<div class="stickybar">' + '<div class="sbi"><span class="sbl">النهاردة</span><b id="sbtoday" style="color:' + m.tone + '">' + today + '</b></div>' + '<div class="sbi"><span class="sbl">الشهر</span><b id="sbmonth">' + month + '</b></div>' + '</div>' + installCard() + linkPrayerCard() + gateCardHtml() + '<div class="card" style="display:flex;gap:11px;align-items:center;background:#FFFDF8">' + '<div class="ava" style="background:#FFF1D6;color:#C9962B;width:40px;height:40px;border-radius:13px">' + IC.list + '</div>' + '<div><div style="font-weight:800">بنود النهاردة</div>' + '<div class="tiny muted">سجّل اللي عملته، والمجموع هيظهرلك تحت في الآخر.</div></div>' + '</div>' + backdateCard() + reqCard + '<div class="row" style="margin:14px 0 10px"><h3>الصلوات</h3>' + (s.fajrCounts ? '' : '<span class="chip t" style="font-size:12px;padding:4px 10px">من غير الفجر</span>') + '</div>' + '<div class="between" style="margin:-6px 0 10px"><div class="tiny muted">مواعيد الصلاة في ' + esc(ptPlace().name) + ' النهاردة</div><button class="btn sm ghost" style="width:auto;padding:5px 10px;font-size:12px" onclick="go(\'prayers\')">المواقيت</button></div>' + offRow() + '<div class="list">' + prayers + '</div>' + '<h3 style="margin:18px 0 10px">القرآن</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صفحات النهاردة</div>' + '<div class="sub">الصفحة = ' + s.quranPerPage + ' نقطة · أقصى ' + s.quranMax + ' نقطة في اليوم (' + quranMaxPages + ' صفحة)</div></div>' + '<div class="pts">+' + quranPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpQuran(-1)">−</button>' + '<div class="val">' + (d.quran || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpQuran(1)">+</button>' + '</div>' + '</div>' + '<div class="item">' + '<div class="between"><div><div class="name">ورد حفظ ومراجعة</div>' + '<div class="sub">الصفحة = ' + s.wardPerPage + ' نقط · أقصى ' + s.wardMax + ' نقطة في اليوم (' + wardMaxPages + ' صفحات)</div></div>' + '<div class="pts">+' + wardPts + '</div></div>' + '<div class="step">' + '<button onclick="bumpWard(-1)">−</button>' + '<div class="val">' + (d.ward || 0) + '<small>صفحة</small></div>' + '<button onclick="bumpWard(1)">+</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">الصدقة</h3>' + '<div class="list"><div class="item">' + '<div class="between"><div><div class="name">صدقة النهاردة</div>' + '<div class="sub">الجنيه = ' + s.sadaqaPerPound + ' نقطة</div></div>' + '<div class="pts">+' + (Number(d.sadaqa) || 0) * (Number(s.sadaqaPerPound) || 0) + '</div></div>' + '<div class="step">' + '<button onclick="bumpSadaqa(-1)">−</button>' + '<div class="val">' + (d.sadaqa || 0) + '<small>جنيه</small></div>' + '<button onclick="bumpSadaqa(1)">+</button>' + '<button onclick="bumpSadaqa(5)" style="width:auto;padding:0 14px;font-size:16px">+5</button>' + '</div>' + '</div></div>' + '<h3 style="margin:18px 0 10px">شغل البيت</h3>' + '<div class="list">' + work + '</div>' + '<div style="margin-top:20px">' + (revealTotal ? '<div class="hero">' + '<div class="between" style="align-items:flex-start">' + '<div><div class="lbl">مجموع النهاردة</div><div class="num">' + today + '</div></div>' + '<div class="pill">الشهر: ' + month + '</div>' + '</div>' + prizeMeters(session) + '<button class="btn plain" style="margin-top:2px" onclick="hideTotal()">اقفل المجموع</button>' : '<button class="btn" onclick="showTotal()">خلصت، اعرض مجموع النهاردة</button>') + '</div>' + '<div style="height:8px"></div>' + navBar('me') + '</div>');
 }
 
 /* ====================== شاشة العيلة ====================== */
@@ -4139,6 +4316,9 @@ function render() {
         break;
       case 'accounts':
         viewAccounts();
+        break;
+      case 'backdate':
+        viewBackdate();
         break;
       case 'me':
         viewMe();
