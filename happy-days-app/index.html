@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v66';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.6.4';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v67';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.6.5';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -1717,13 +1717,36 @@ function go(name) {
 }
 
 /* ====================== شاشة الترحيب ====================== */
+/* ريفريش بيتخطى النسخة القديمة المحفوظة في الكاش */
+function hardReload() {
+  try {
+    location.replace(location.pathname + '?r=' + Date.now() + (location.hash || ''));
+  } catch (e) {
+    try { location.reload(); } catch (e2) {}
+  }
+}
+var SPLASH_TIMER = null;
 function viewSplash() {
   h('<div class="screen welcome">' +
     '<img class="logo" src="icon-512.png" alt="Happy Days" style="width:156px;height:156px;border-radius:34px;object-fit:cover;box-shadow:0 10px 24px rgba(45,75,110,.18)">' +
     '<h1 dir="ltr" style="letter-spacing:0.5px">Happy Days</h1>' +
     '<p class="sub">بنجهز صفحتك</p>' +
     '<div class="splashdot"><span></span><span></span><span></span></div>' +
+    '<button class="btn" id="splashretry" style="display:none;max-width:240px;margin-top:22px" onclick="hardReload()">جرّب تاني</button>' +
+    '<p class="tiny muted" id="splashhint" style="display:none;margin-top:10px">لو الشاشة واقفة، دوس «جرّب تاني»</p>' +
     '</div>');
+  if (!SPLASH_TIMER) {
+    SPLASH_TIMER = setTimeout(function () {
+      SPLASH_TIMER = null;
+      try {
+        var b = document.getElementById('splashretry');
+        if (!b) return;
+        b.style.display = '';
+        var hh = document.getElementById('splashhint');
+        if (hh) hh.style.display = '';
+      } catch (e) {}
+    }, 4000);
+  }
 }
 
 
@@ -4776,7 +4799,11 @@ function checkFresh() {
       if (!m || m[1] === APP_VERSION) return;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
-      location.reload();
+      var lastAt = 0;
+      try { lastAt = Number(localStorage.getItem('family.reloadAt') || 0) || 0; } catch (e) {}
+      if (Date.now() - lastAt < 30000) return;
+      try { localStorage.setItem('family.reloadAt', String(Date.now())); } catch (e) {}
+      hardReload();
     }).catch(function () {});
   } catch (e) {}
 }
