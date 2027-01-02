@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v67';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.6.5';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v68';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.6.6';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -4785,6 +4785,16 @@ function authWatchdog() {
   }, SETTLE_TIMEOUT_MS);
 }
 try { authWatchdog(); } catch (e) {}
+
+/* ===== شبكة أمان تانية: لو الشاشة فضلت على «بنجهز صفحتك» والبيانات خلصت، بنرسم فورًا ===== */
+try {
+  setInterval(function () {
+    try {
+      if (!AUTH_DONE) return;
+      if (document.querySelector('.splashdot')) render();
+    } catch (e) {}
+  }, 900);
+} catch (e) {}
 
 /* ===== تحديث تلقائي: لو النسخة اللي على السيرفر أحدث، الصفحة بتعمل ريفريش مرة واحدة ===== */
 function checkFresh() {
