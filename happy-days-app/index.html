@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v64';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.6.2';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v65';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.6.3';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -3436,7 +3436,7 @@ function healOff(dbx) {
 }
 /* ===== نهاية زرار أوف ===== */
 /* ===== طلب إضافة صلاة أو بند بتاريخ سابق (أمس / قبل أمس) ===== */
-var BD = { kind: 'prayer', day: '', note: '', pick: { prayer: '', chore: '' } };
+var BD = { kind: 'prayer', day: '', note: '', pick: {} };
 function dayKeyBack(n) {
   var d = new Date();
   d.setHours(12, 0, 0, 0);
@@ -3459,8 +3459,22 @@ function backdateDateLabel(k) {
   if (k === dayKeyBack(2)) return 'قبل أمس';
   return k;
 }
+/* الطلب ممكن يشيل أكتر من عنصر (يومين مختلفين) — بنقرا الشكلين القديم والجديد */
+function bdReqItems(r) {
+  if (!r) return [];
+  if (Array.isArray(r.items) && r.items.length) return r.items;
+  return [{ kind: r.kind, itemId: r.itemId, itemName: r.itemName, points: r.points, dateKey: r.dateKey }];
+}
+function bdReqLine(r) {
+  return bdReqItems(r).map(function (it) {
+    return backdateDateLabel(it.dateKey) + ' · ' + (it.kind === 'chore' ? 'بند ' : 'صلاة ') + (it.itemName || '');
+  }).join('  |  ');
+}
+function bdReqPoints(r) {
+  return bdReqItems(r).reduce(function (t, it) { return t + (Number(it.points) || 0); }, 0);
+}
 function backdateItemLine(r) {
-  return (r.kind === 'chore' ? 'بند: ' : 'صلاة ') + (r.itemName || '') + ' · ' + backdateDateLabel(r.dateKey);
+  return bdReqLine(r);
 }
 function backdatePendingList() {
   var out = [];
@@ -3476,7 +3490,15 @@ function backdatePendingCount() {
 function canDecideBackdate() {
   return isAdmin() || isAppAdmin();
 }
-/* حالة العنصر على اليوم المختار: متسجل / طلب معلّق / فاضي */
+function bdKey(day, kind) {
+  return day + '|' + kind;
+}
+function bdSel(day, kind) {
+  day = day || BD.day;
+  kind = kind || BD.kind;
+  return BD.pick[bdKey(day, kind)] || '';
+}
+/* حالة العنصر على اليوم: متسجل / طلب معلّق / فاضي */
 function bdState(kind, id, day) {
   day = day || BD.day;
   var d = getDay(session, day);
@@ -3493,7 +3515,8 @@ function bdState(kind, id, day) {
   }
   if (out.state !== 'done') {
     var pend = backdateList(session).filter(function (r) {
-      return r && r.dateKey === day && r.kind === kind && r.itemId === id && r.status === 'pending';
+      if (!r || r.status !== 'pending') return false;
+      return bdReqItems(r).some(function (it) { return it.dateKey === day && it.kind === kind && it.itemId === id; });
     })[0];
     if (pend) { out.state = 'pending'; out.label = 'طلب معلّق'; }
   }
@@ -3504,11 +3527,21 @@ function bdCountDay(day) {
   backdateItems('prayer').forEach(function (it) { if (bdState('prayer', it.id, day).state === 'done') n++; });
   return n;
 }
-function bdSel() {
-  return BD.pick[BD.kind] || '';
+function bdPicks() {
+  var out = [];
+  [dayKeyBack(1), dayKeyBack(2)].forEach(function (day) {
+    ['prayer', 'chore'].forEach(function (kind) {
+      var id = bdSel(day, kind);
+      if (!id) return;
+      var it = backdateItems(kind).filter(function (x) { return x.id === id; })[0];
+      if (!it) return;
+      out.push({ day: day, kind: kind, id: id, name: it.name, points: Number(it.points) || 0 });
+    });
+  });
+  return out;
 }
 function openBackdate() {
-  BD = { kind: 'prayer', day: dayKeyBack(1), note: '', pick: { prayer: '', chore: '' } };
+  BD = { kind: 'prayer', day: dayKeyBack(1), note: '', pick: {} };
   go('backdate');
 }
 function bdKind(k) {
@@ -3517,18 +3550,19 @@ function bdKind(k) {
 }
 function bdDay(k) {
   BD.day = k;
-  var sel = bdSel();
-  if (sel && bdState(BD.kind, sel, k).state) {
-    BD.pick[BD.kind] = '';
-    toast('الحاجة دي متسجلة خلاص على اليوم ده');
-  }
   render();
 }
 function bdItem(id) {
   var st = bdState(BD.kind, id);
   if (st.state === 'done') { toast('متسجلة خلاص على اليوم ده'); return; }
   if (st.state === 'pending') { toast('عندك طلب معلّق لنفس الحاجة'); return; }
-  BD.pick[BD.kind] = (bdSel() === id ? '' : id);
+  var key = bdKey(BD.day, BD.kind);
+  if (BD.pick[key] === id) delete BD.pick[key];
+  else BD.pick[key] = id;
+  render();
+}
+function bdUnpick(day, kind) {
+  delete BD.pick[bdKey(day, kind)];
   render();
 }
 function backdateCard() {
@@ -3546,6 +3580,19 @@ function backdateCard() {
     (last ? '<div class="tiny muted" style="margin-top:8px">آخر طلب: ' + backdateItemLine(last) + ' — ' + (last.status === 'approved' ? 'اتوافق ✓' : 'اترفض') + '</div>' : '') +
     '<button class="btn sm" style="width:auto;padding:9px 16px;margin-top:10px;font-size:13.5px" onclick="openBackdate()">اطلب بتاريخ سابق</button>' +
     '</div>';
+}
+function bdCartHtml() {
+  var picks = bdPicks();
+  if (!picks.length) return '';
+  return '<div class="card" style="margin-top:14px;background:#F4F9FF;border:1px solid #DCE6F1">' +
+    '<div style="font-weight:800;font-size:13.5px;margin-bottom:4px">هيتبعت في الطلب (' + picks.length + ')</div>' +
+    picks.map(function (p) {
+      return '<div class="between" style="padding:6px 0;border-top:1px solid var(--line)">' +
+        '<div style="font-size:13.5px;font-weight:700">' + backdateDateLabel(p.day) + ' · ' + (p.kind === 'chore' ? 'بند ' : 'صلاة ') + p.name + '</div>' +
+        '<div class="row" style="gap:8px"><span style="font-weight:800;color:#2F9E8F">+' + p.points + '</span>' +
+        '<button class="tick no" style="width:30px;height:30px;font-size:13px;border-radius:10px" onclick="bdUnpick(\'' + p.day + '\',\'' + p.kind + '\')">✕</button></div>' +
+        '</div>';
+    }).join('') + '</div>';
 }
 function viewBackdate() {
   if (!session) { view = { name: 'welcome' }; render(); return; }
@@ -3568,13 +3615,15 @@ function viewBackdate() {
     : bdCountDay(BD.day) + ' من ' + backdateItems('prayer').length + ' صلوات متعلمة';
   var dayChips = [[dayKeyBack(1), 'أمس'], [dayKeyBack(2), 'قبل أمس']].map(function (x) {
     var on = BD.day === x[0];
+    var n = bdPicks().filter(function (p) { return p.day === x[0]; }).length;
     return '<button class="btn sm ' + (on ? '' : 'ghost') + '" style="width:auto;padding:9px 14px" onclick="bdDay(\'' + x[0] + '\')">' + x[1] +
-      ' <span style="font-size:11.5px;font-weight:700;opacity:.85">' + bdCountDay(x[0]) + '/' + backdateItems('prayer').length + '</span></button>';
+      ' <span style="font-size:11.5px;font-weight:700;opacity:.85">' + bdCountDay(x[0]) + '/' + backdateItems('prayer').length + (n ? ' · مختار ' + n : '') + '</span></button>';
   }).join('');
+  var picks = bdPicks();
   var mine = backdateList(session).filter(function (r) { return r && r.status !== 'rejected'; }).slice(-3).reverse();
   var hist = mine.length ? '<h3 style="margin:18px 4px 8px">طلباتك</h3><div class="list">' + mine.map(function (r) {
     return '<div class="item"><div class="between"><div><div class="name">' + backdateItemLine(r) + '</div><div class="sub">' +
-      (r.status === 'pending' ? 'معلّق — مستني الموافقة' : 'اتوافق ✓') + '</div></div><div class="pts">+' + (Number(r.points) || 0) + '</div></div></div>';
+      (r.status === 'pending' ? 'معلّق — مستني الموافقة' : 'اتوافق ✓') + '</div></div><div class="pts">+' + bdReqPoints(r) + '</div></div></div>';
   }).join('') + '</div>' : '';
   h('<div class="screen">' +
     '<div class="top"><div class="who"><div class="ava" style="background:#FDE7EF;color:#C0376B">' + IC.clock + '</div>' +
@@ -3585,13 +3634,14 @@ function viewBackdate() {
     '<button class="' + (BD.kind === 'chore' ? 'on' : '') + '" onclick="bdKind(\'chore\')">بند</button></div>' +
     '<h3 style="margin:16px 4px 6px">التاريخ</h3>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap">' + dayChips + '</div>' +
+    bdCartHtml() +
     '<h3 style="margin:16px 4px 6px">' + (BD.kind === 'chore' ? 'البند' : 'الصلاة') + '</h3>' +
     '<div class="list">' + rows + '</div>' +
     '<h3 style="margin:16px 4px 6px">ملاحظة (اختياري)</h3>' +
     '<div class="card"><input id="bdnote" type="text" maxlength="120" value="' + esc(BD.note || '') + '" oninput="BD.note=this.value" placeholder="مثال: صليتها ونسيت أسجلها" style="width:100%;border:0;background:transparent;font-family:inherit;font-size:15px;color:var(--ink);outline:none"></div>' +
-    '<div class="tiny muted" style="margin:10px 4px 0">الطلب مش بيتحسب غير لما المسؤول يوافق، والنقط بتنزل على يوم التاريخ اللي اخترته. اللي متسجل خلاص على اليوم مش هيتطلب تاني.</div>' +
+    '<div class="tiny muted" style="margin:10px 4px 0">تقدر تختار حاجة على «أمس» وحاجة على «قبل أمس» وتتبعت في طلب واحد، وكل واحدة بتنزل على يومها. اللي متسجل خلاص مش هيتطلب تاني.</div>' +
     '<div style="position:sticky;bottom:78px;z-index:7;padding:10px 0 8px;margin-top:10px;background:linear-gradient(180deg,rgba(250,249,246,0),rgba(250,249,246,.97) 38%)">' +
-    '<button class="btn" style="margin-top:0;max-width:none;width:100%" onclick="submitBackdate()">ابعت الطلب للمسؤول</button>' +
+    '<button class="btn" style="margin-top:0;max-width:none;width:100%" onclick="submitBackdate()">ابعت الطلب' + (picks.length ? ' (' + picks.length + ')' : '') + ' للمسؤول</button>' +
     '</div>' +
     hist +
     '<div style="height:10px"></div>' + navBar('me') + '</div>');
@@ -3600,45 +3650,42 @@ function submitBackdate() {
   if (!session) return;
   var el = document.getElementById('bdnote');
   var note = el ? String(el.value || '').trim().slice(0, 120) : (BD.note || '');
-  var day = BD.day || dayKeyBack(1);
-  var kind = BD.kind === 'chore' ? 'chore' : 'prayer';
-  var sel = bdSel();
-  var it = backdateItems(kind).filter(function (x) { return x.id === sel; })[0];
-  if (!it) { toast(kind === 'chore' ? 'اختار البند الأول' : 'اختار الصلاة الأول'); return; }
-  var st = bdState(kind, it.id, day);
-  if (st.state === 'done') { toast('متسجلة خلاص على اليوم ده'); return; }
-  if (st.state === 'pending') { toast('عندك طلب معلّق لنفس الحاجة'); return; }
+  var picks = bdPicks();
+  if (!picks.length) { toast('اختار صلاة أو بند الأول'); return; }
+  var valid = [];
+  for (var i = 0; i < picks.length; i++) {
+    var p = picks[i];
+    var st = bdState(p.kind, p.id, p.day);
+    if (st.state === 'done') { toast('«' + p.name + '» متسجلة خلاص على ' + backdateDateLabel(p.day)); return; }
+    if (st.state === 'pending') { toast('عندك طلب معلّق لنفس الحاجة'); return; }
+    valid.push({ kind: p.kind, itemId: p.id, itemName: p.name, points: p.points, dateKey: p.day });
+  }
   var list = backdateList(session);
-  var dup = list.filter(function (r) {
-    return r && r.dateKey === day && r.kind === kind && r.itemId === it.id && r.status !== 'rejected';
-  })[0];
-  if (dup) { toast(dup.status === 'approved' ? 'العنصر ده متسجل خلاص' : 'عندك طلب معلّق لنفس الحاجة'); return; }
   list.push({
     id: 'b' + Date.now(),
-    kind: kind,
-    itemId: it.id,
-    itemName: it.name,
-    points: Number(it.points) || 0,
-    dateKey: day,
+    items: valid,
     note: note,
     status: 'pending',
     createdAt: new Date().toISOString()
   });
-  var keepKind = BD.kind;
-  BD = { kind: keepKind, day: day, note: '', pick: { prayer: '', chore: '' } };
+  BD = { kind: BD.kind, day: BD.day, note: '', pick: {} };
   saveDb();
   go('me');
-  toast('اتبعت طلبك للمسؤول');
+  toast(valid.length > 1 ? 'اتبعت الطلب — ' + valid.length + ' حاجات للمسؤول' : 'اتبعت طلبك للمسؤول');
 }
 function backdateAdminHtml() {
   var bd = backdatePendingList();
   if (!bd.length) return '<div class="sechead">طلبات بتاريخ سابق</div><div class="card"><div class="tiny muted">مفيش طلبات بتاريخ سابق دلوقتي.</div></div>';
   return '<div class="sechead">طلبات بتاريخ سابق <span class="chip">' + bd.length + '</span></div>' + bd.map(function (x) {
     var r = x.r;
-    return '<div class="card" style="margin-bottom:12px;border:2px solid #F3D79A"><div class="between">' +
-      '<div class="row">' + ava(x.m, 'sm') + '<div><div style="font-weight:800">' + x.m.name + ' · ' + (r.kind === 'chore' ? 'بند' : 'صلاة') + ' ' + (r.itemName || '') + '</div>' +
-      '<div class="tiny muted">' + backdateDateLabel(r.dateKey) + (r.note ? ' · «' + esc(r.note) + '»' : '') + '</div></div></div>' +
-      '<div class="row" style="gap:8px"><span style="font-weight:800;color:#2F9E8F">+' + (Number(r.points) || 0) + '</span>' +
+    var lines = bdReqItems(r).map(function (it) {
+      return '<div style="font-size:13.5px;font-weight:700;margin-top:3px">' + backdateDateLabel(it.dateKey) + ' · ' + (it.kind === 'chore' ? 'بند ' : 'صلاة ') + (it.itemName || '') +
+        ' <span style="color:#2F9E8F">+' + (Number(it.points) || 0) + '</span></div>';
+    }).join('');
+    return '<div class="card" style="margin-bottom:12px;border:2px solid #F3D79A"><div class="between" style="align-items:flex-start">' +
+      '<div class="row" style="align-items:flex-start">' + ava(x.m, 'sm') + '<div><div style="font-weight:800">' + x.m.name + '</div>' + lines +
+      (r.note ? '<div class="tiny muted" style="margin-top:4px">«' + esc(r.note) + '»</div>' : '') + '</div></div>' +
+      '<div class="row" style="gap:8px"><span style="font-weight:800;color:#2F9E8F">+' + bdReqPoints(r) + '</span>' +
       '<button class="tick yes" onclick="decideBackdate(\'' + x.m.id + '\',\'' + r.id + '\',true)">✓</button>' +
       '<button class="tick no" onclick="decideBackdate(\'' + x.m.id + '\',\'' + r.id + '\',false)">✕</button></div>' +
       '</div></div>';
@@ -3650,15 +3697,17 @@ function decideBackdate(mid, rid, ok) {
   list.forEach(function (r) { if (r && r.id === rid) req = r; });
   if (!req || req.status !== 'pending') return;
   if (ok) {
-    var d = getDay(mid, req.dateKey);
-    if (req.kind === 'chore') {
-      d.approvals = d.approvals || {};
-      d.approvals[req.itemId] = 'approved';
-    } else {
-      d.prayers = d.prayers || {};
-      if (!d.prayers[req.itemId]) d.prayers[req.itemId] = 'start';
-      if (offMarked(d, req.itemId)) offSet(d, req.itemId, false);
-    }
+    bdReqItems(req).forEach(function (it) {
+      var d = getDay(mid, it.dateKey);
+      if (it.kind === 'chore') {
+        d.approvals = d.approvals || {};
+        d.approvals[it.itemId] = 'approved';
+      } else {
+        d.prayers = d.prayers || {};
+        if (!d.prayers[it.itemId]) d.prayers[it.itemId] = 'start';
+        if (offMarked(d, it.itemId)) offSet(d, it.itemId, false);
+      }
+    });
   }
   req.status = ok ? 'approved' : 'rejected';
   req.decidedAt = new Date().toISOString();
