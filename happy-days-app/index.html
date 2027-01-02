@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v62';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.6';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v63';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.6.1';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -3529,9 +3529,11 @@ function viewBackdate() {
     '<h3 style="margin:16px 4px 6px">' + (BD.kind === 'chore' ? 'البند' : 'الصلاة') + '</h3>' +
     '<div class="list">' + rows + '</div>' +
     '<h3 style="margin:16px 4px 6px">ملاحظة (اختياري)</h3>' +
-    '<div class="card"><input id="bdnote" type="text" maxlength="120" value="' + esc(BD.note || '') + '" placeholder="مثال: صليتها ونسيت أسجلها" style="width:100%;border:0;background:transparent;font-family:inherit;font-size:15px;color:var(--ink);outline:none"></div>' +
+    '<div class="card"><input id="bdnote" type="text" maxlength="120" value="' + esc(BD.note || '') + '" oninput="BD.note=this.value" placeholder="مثال: صليتها ونسيت أسجلها" style="width:100%;border:0;background:transparent;font-family:inherit;font-size:15px;color:var(--ink);outline:none"></div>' +
     '<div class="tiny muted" style="margin:10px 4px 0">الطلب مش بيتحسب غير لما المسؤول يوافق، والنقط بتنزل على يوم التاريخ اللي اخترته.</div>' +
-    '<button class="btn" style="margin-top:14px" onclick="submitBackdate()">ابعت الطلب للمسؤول</button>' +
+    '<div style="position:sticky;bottom:78px;z-index:7;padding:10px 0 8px;margin-top:10px;background:linear-gradient(180deg,rgba(250,249,246,0),rgba(250,249,246,.97) 38%)">' +
+    '<button class="btn" style="margin-top:0;max-width:none;width:100%" onclick="submitBackdate()">ابعت الطلب للمسؤول</button>' +
+    '</div>' +
     hist +
     '<div style="height:10px"></div>' + navBar('me') + '</div>');
 }
