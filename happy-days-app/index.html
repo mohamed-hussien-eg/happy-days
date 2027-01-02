@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v65';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.6.3';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v66';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.6.4';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -3554,8 +3554,10 @@ function bdDay(k) {
 }
 function bdItem(id) {
   var st = bdState(BD.kind, id);
-  if (st.state === 'done') { toast('متسجلة خلاص على اليوم ده'); return; }
-  if (st.state === 'pending') { toast('عندك طلب معلّق لنفس الحاجة'); return; }
+  var _it = backdateItems(BD.kind).filter(function (x) { return x.id === id; })[0];
+  var _nm = _it ? _it.name : '';
+  if (st.state === 'done') { toast('«' + _nm + '» متسجلة خلاص على ' + backdateDateLabel(BD.day)); return; }
+  if (st.state === 'pending') { toast('«' + _nm + '» عندك طلب معلّق عليها'); return; }
   var key = bdKey(BD.day, BD.kind);
   if (BD.pick[key] === id) delete BD.pick[key];
   else BD.pick[key] = id;
@@ -3602,11 +3604,11 @@ function viewBackdate() {
     var st = bdState(BD.kind, it.id);
     var on = bdSel() === it.id;
     var blocked = !!st.state;
-    var style = 'cursor:' + (blocked ? 'default' : 'pointer');
+    var style = 'cursor:pointer';
     if (on) style += ';box-shadow:inset 0 0 0 2px #2E6FA8;background:#F4F9FF';
     if (st.state === 'done') style += ';opacity:.78';
     var chip = st.label ? '<span class="chip" style="font-size:11px;padding:4px 9px;' + (st.state === 'done' ? 'background:#DDF3EF;color:#1F6F63' : 'background:#FFF1D6;color:#8A5E10') + '">' + st.label + '</span>' : '';
-    return '<div class="item"' + (blocked ? '' : ' onclick="bdItem(\'' + it.id + '\')"') + ' style="' + style + '">' +
+    return '<div class="item" onclick="bdItem(\'' + it.id + '\')" style="' + style + '">' +
       '<div class="between"><div class="name">' + it.name + (chip ? ' ' + chip : '') + '</div>' +
       '<div class="row" style="gap:8px"><div class="pts">+' + it.points + '</div>' + (on ? '<span style="color:#2E6FA8;font-weight:800">✓</span>' : '') + '</div></div></div>';
   }).join('');
