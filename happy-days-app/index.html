@@ -365,8 +365,8 @@ if (window.addEventListener) {
 
 /* ====================== الأعضاء والافتراضات ====================== */
 var STORE_KEY = 'happyDays.v1';
-var APP_VERSION = 'v61';            /* ترقيم داخلي للتحديث التلقائي بس */
-var APP_VERSION_LABEL = '2.5';      /* الرقم اللي بيتعرض للمستخدم */
+var APP_VERSION = 'v62';            /* ترقيم داخلي للتحديث التلقائي بس */
+var APP_VERSION_LABEL = '2.6';      /* الرقم اللي بيتعرض للمستخدم */
 function versionLabel() {
   return APP_VERSION_LABEL;
 }
@@ -1358,7 +1358,7 @@ function viewPrayers() {
   h('<div class="screen">' +
     '<div class="top"><div class="who"><div class="ava" style="background:#EAF1F8;color:#2E6FA8">' + IC.list + '</div>' +
     '<div><h2>مواقيت الصلاة</h2><div class="tiny muted">' + esc(place.name) + ' · ' + prettyDate(new Date()) + '</div></div></div>' +
-    '<button class="iconbtn" onclick="go(\'me\')">' + IC.home + '</button></div>' +
+    '<button class="iconbtn" onclick="navBack()">' + IC.home + '</button></div>' +
     '<div class="list">' + rows + '</div>' +
     '<div class="card" style="margin-top:14px">' +
       '<div style="font-weight:800;margin-bottom:6px">مكان الحساب</div>' +
@@ -3517,7 +3517,7 @@ function viewBackdate() {
   h('<div class="screen">' +
     '<div class="top"><div class="who"><div class="ava" style="background:#FDE7EF;color:#C0376B">' + IC.clock + '</div>' +
     '<div><h2>طلب بتاريخ سابق</h2><div class="tiny muted">بيوصل للمسؤول مع باقي الطلبات</div></div></div>' +
-    '<button class="iconbtn" onclick="go(\'me\')">' + IC.out + '</button></div>' +
+    '<button class="iconbtn" onclick="navBack()">' + IC.out + '</button></div>' +
     '<h3 style="margin:2px 4px 6px">النوع</h3>' +
     '<div class="seg"><button class="' + (BD.kind === 'prayer' ? 'on' : '') + '" onclick="bdKind(\'prayer\')">صلاة</button>' +
     '<button class="' + (BD.kind === 'chore' ? 'on' : '') + '" onclick="bdKind(\'chore\')">بند</button></div>' +
@@ -4250,6 +4250,61 @@ try {
   });
 } catch (e) {}
 
+/* ===== رجوع داخل التطبيق: الباك ما يخرجش من الأبليكيشن ===== */
+var NAV_STACK = [];
+function navId(v) {
+  if (!v || !v.name) return 'welcome';
+  return v.name + '|' + (v.mid || '') + '|' + (v.ym || '') + '|' + (v.id || '') + '|' + (v.rid || '');
+}
+var NAV_SKIP_NAMES = { welcome: 1, join: 1, joinbad: 1, signup: 1, reset: 1, gate: 1, onboard: 1, famBlocked: 1, families: 1 };
+function navSync(v) {
+  if (v && NAV_SKIP_NAMES[v.name]) return;
+  var id = navId(v);
+  if (NAV_STACK.length && navId(NAV_STACK[NAV_STACK.length - 1]) === id) return;
+  NAV_STACK.push({ name: v && v.name, mid: v && v.mid, ym: v && v.ym, id: v && v.id, rid: v && v.rid });
+  try {
+    history.pushState({ i: NAV_STACK.length }, '');
+  } catch (e) {}
+}
+function navBack() {
+  if (NAV_STACK.length > 1) {
+    var before = NAV_STACK.length;
+    try { history.back(); } catch (e) {}
+    setTimeout(function () {
+      /* لو المتصفح مبعتش popstate (نادر) بنرجع بالكود */
+      if (NAV_STACK.length === before) {
+        NAV_STACK.pop();
+        view = NAV_STACK[NAV_STACK.length - 1] || { name: 'me' };
+        render();
+      }
+    }, 260);
+    return;
+  }
+  if (view && view.name !== 'me' && session) {
+    view = { name: 'me' };
+    render();
+  }
+}
+function navPop() {
+  if (NAV_STACK.length > 1) {
+    NAV_STACK.pop();
+    var v = NAV_STACK[NAV_STACK.length - 1] || { name: 'me' };
+    if (session && v && NAV_SKIP_NAMES[v.name]) v = { name: 'me' };
+    view = v;
+    try { render(); } catch (e) {}
+    return;
+  }
+  /* إحنا في أول شاشة: بنفضل جوه التطبيق بدل ما نقفل */
+  try { history.pushState({ i: 1 }, ''); } catch (e) {}
+  if (session && view && view.name !== 'me') {
+    view = { name: 'me' };
+    try { render(); } catch (e) {}
+  }
+}
+try {
+  window.addEventListener('popstate', navPop);
+} catch (e) {}
+/* ===== نهاية الرجوع ===== */
 function render() {
   try {
     ensureDb();
@@ -4348,6 +4403,9 @@ function render() {
   } catch (e) {}
   try {
     startGateWatch();
+  } catch (e) {}
+  try {
+    navSync(view);
   } catch (e) {}
 }
 db = loadDb();
